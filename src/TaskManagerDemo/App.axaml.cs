@@ -20,12 +20,13 @@ public partial class App : Application
             var services = new ServiceCollection();
             
             services.AddSingleton<MainWindowViewModel>();
+            services.AddTransient<LoginWindowViewModel>();
             var serviceProvider = services.BuildServiceProvider();
 
             desktop.Exit += (_, _) => serviceProvider.Dispose();
-            desktop.MainWindow = new MainWindow
+            desktop.MainWindow = new LoginWindow
             {
-                DataContext = serviceProvider.GetRequiredService<MainWindowViewModel>()
+                DataContext = serviceProvider.GetRequiredService<LoginWindowViewModel>()
             };
         }
 

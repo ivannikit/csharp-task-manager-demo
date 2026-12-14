@@ -1,6 +1,6 @@
 namespace TaskManagerDemo.ViewModels;
 
-public class MainWindowViewModel
+public sealed class MainWindowViewModel
 {
     public string Greeting => "Менеджер задач";
 }
