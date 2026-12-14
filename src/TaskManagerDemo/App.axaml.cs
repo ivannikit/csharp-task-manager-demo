@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
+using TaskManagerDemo.ViewModels;
 
 namespace TaskManagerDemo;
 
@@ -18,12 +19,14 @@ public partial class App : Application
         {
             var services = new ServiceCollection();
             
-            services.AddSingleton<MainWindow>();
-            
+            services.AddSingleton<MainWindowViewModel>();
             var serviceProvider = services.BuildServiceProvider();
 
             desktop.Exit += (_, _) => serviceProvider.Dispose();
-            desktop.MainWindow = serviceProvider.GetRequiredService<MainWindow>();
+            desktop.MainWindow = new MainWindow
+            {
+                DataContext = serviceProvider.GetRequiredService<MainWindowViewModel>()
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
