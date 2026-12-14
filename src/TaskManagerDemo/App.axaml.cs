@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace TaskManagerDemo;
 
@@ -15,7 +16,14 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow();
+            var services = new ServiceCollection();
+            
+            services.AddSingleton<MainWindow>();
+            
+            var serviceProvider = services.BuildServiceProvider();
+
+            desktop.Exit += (_, _) => serviceProvider.Dispose();
+            desktop.MainWindow = serviceProvider.GetRequiredService<MainWindow>();
         }
 
         base.OnFrameworkInitializationCompleted();
