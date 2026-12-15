@@ -26,6 +26,7 @@ public partial class App : Application
             services.AddSingleton<MainWindowViewModel>();
             services.AddTransient<LoginWindowViewModel>();
             services.AddTransient<LoginWindowService>();
+            services.AddSingleton<AuthenticationService>();
 
             var serviceProvider = services.BuildServiceProvider();
 

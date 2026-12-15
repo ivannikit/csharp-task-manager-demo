@@ -3,12 +3,15 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using TaskManagerDemo.Models;
+using TaskManagerDemo.Services;
 using TaskManagerDemo.Commands;
 
 namespace TaskManagerDemo.ViewModels;
 
 public sealed class LoginWindowViewModel : INotifyPropertyChanged
 {
+    private readonly AuthenticationService _authenticationService;
+    
     private string _login = string.Empty;
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
@@ -18,8 +21,9 @@ public sealed class LoginWindowViewModel : INotifyPropertyChanged
     
     public ICommand LoginCommand { get; }
     
-    public LoginWindowViewModel()
+    public LoginWindowViewModel(AuthenticationService authenticationService)
     {
+        _authenticationService = authenticationService;
         LoginCommand = new RelayCommand(AttemptLogin);
     }
 
@@ -69,9 +73,9 @@ public sealed class LoginWindowViewModel : INotifyPropertyChanged
     
     private void AttemptLogin()
     {
-        if (Login == "demo" && Password == "demo")
+        var account = _authenticationService.Authenticate(Login, Password);
+        if (account is not null)
         {
-            var account = new Account(1, Login, AccountRole.Admin);
             LoginSucceeded?.Invoke(account);
             return;
         }
