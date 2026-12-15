@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
+using TaskManagerDemo.Data;
 using TaskManagerDemo.ViewModels;
 
 namespace TaskManagerDemo;
@@ -27,6 +28,9 @@ public partial class App : Application
             services.AddTransient<LoginWindowViewModel>();
             services.AddTransient<LoginWindowService>();
             services.AddSingleton<AuthenticationService>();
+            
+            services.AddSingleton<DatabaseConnectionFactory>();
+            services.AddSingleton<DatabaseInitializer>();
 
             var serviceProvider = services.BuildServiceProvider();
 
