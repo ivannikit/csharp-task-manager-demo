@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -33,23 +34,54 @@ public partial class App : Application
 
             desktop.Startup += async (_, _) =>
             {
-                var loginWindowService =
-                    serviceProvider.GetRequiredService<LoginWindowService>();
-
-                Account? login = await loginWindowService.ShowAsync();
-                
-                if (login is null)
+                while (true)
                 {
-                    desktop.Shutdown();
-                    return;
-                }
+                    var loginWindowService =
+                        serviceProvider.GetRequiredService<LoginWindowService>();
 
-                var mainWindow = new MainWindow();
-                mainWindow.DataContext = serviceProvider.GetRequiredService<MainWindowViewModel>();
-                mainWindow.Closed += (_, _) => desktop.Shutdown();
-                
-                desktop.MainWindow = mainWindow;
-                mainWindow.Show();
+                    Account? account = await loginWindowService.ShowAsync();
+
+                    if (account is null)
+                    {
+                        desktop.Shutdown();
+                        return;
+                    }
+
+                    var viewModel = ActivatorUtilities.CreateInstance<MainWindowViewModel>(
+                        serviceProvider,
+                        account);
+
+                    var mainWindow = new MainWindow { DataContext = viewModel };
+                    bool logoutRequested = false;
+                    void OnLogoutRequested()
+                    {
+                        logoutRequested = true;
+                        mainWindow.Close();
+                    }
+
+                    var mainWindowClosed = new TaskCompletionSource<bool>(
+                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    void OnMainWindowClosed(object? sender, System.EventArgs e)
+                    {
+                        mainWindowClosed.TrySetResult(logoutRequested);
+                    }
+
+                    viewModel.LogoutRequested += OnLogoutRequested;
+                    mainWindow.Closed += OnMainWindowClosed;
+
+                    desktop.MainWindow = mainWindow;
+                    mainWindow.Show();
+
+                    bool shouldLogInAgain = await mainWindowClosed.Task;
+
+                    viewModel.LogoutRequested -= OnLogoutRequested;
+                    mainWindow.Closed -= OnMainWindowClosed;
+                    if (!shouldLogInAgain)
+                    {
+                        desktop.Shutdown();
+                        return;
+                    }
+                }
             };
         }
 

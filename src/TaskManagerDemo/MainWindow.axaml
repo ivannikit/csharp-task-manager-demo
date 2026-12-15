@@ -4,5 +4,15 @@
         x:Class="TaskManagerDemo.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="TaskManagerDemo">
-    <TextBlock Text="{Binding Greeting}" />
+    <StackPanel Margin="24" Spacing="8">
+        <TextBlock Text="{Binding Title}"
+                   FontSize="20" />
+
+        <TextBlock Text="{Binding Account.Login}" />
+
+        <TextBlock Text="{Binding Account.Role}" />
+        
+        <Button Content="Выйти"
+                Command="{Binding LogoutCommand}" />
+    </StackPanel>
 </Window>
