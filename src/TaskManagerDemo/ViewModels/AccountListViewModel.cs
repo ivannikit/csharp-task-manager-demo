@@ -106,4 +106,7 @@ public sealed class AccountListViewModel : INotifyPropertyChanged
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
+    
+    public AccountEditorViewModel CreateEditorViewModel() =>
+        new(_currentAccount, _accountService);
 }

@@ -67,6 +67,11 @@ public sealed class AuthenticationServiceTest
         {
             _credentials = credentials;
         }
+        
+        public Task<Account> CreateAsync(string login, string passwordHash, AccountRole role)
+        {
+            throw new NotSupportedException();
+        }
 
         public Task<AccountCredentials?> FindByLoginAsync(string login)
         {

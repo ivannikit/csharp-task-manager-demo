@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
 using NUnit.Framework;
 using TaskManagerDemo.Data;
+using TaskManagerDemo.Exceptions;
 using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
 
@@ -20,7 +22,7 @@ public sealed class AccountServiceTest
         };
 
         var repository = new TestAccountRepository(accounts);
-        var service = new AccountService(repository);
+        var service = new AccountService(repository, new PasswordHasher<Account>());
         var admin = accounts[0];
 
         var result = await service.GetAllAsync(admin);
@@ -34,10 +36,10 @@ public sealed class AccountServiceTest
     public void GetAllAsync_WithoutAdminRole_RejectsAccess(AccountRole role)
     {
         var repository = new TestAccountRepository(Array.Empty<Account>());
-        var service = new AccountService(repository);
+        var service = new AccountService(repository, new PasswordHasher<Account>());
         var account = new Account(1, "account", role);
 
-        Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+        Assert.ThrowsAsync<AccessDeniedException>(async () =>
         {
             await service.GetAllAsync(account);
         });
@@ -55,6 +57,11 @@ public sealed class AccountServiceTest
         }
 
         public int CallCount { get; private set; }
+        
+        public Task<Account> CreateAsync(string login, string passwordHash, AccountRole role)
+        {
+            throw new NotSupportedException();
+        }
 
         public Task<IReadOnlyList<Account>> GetAllAsync()
         {

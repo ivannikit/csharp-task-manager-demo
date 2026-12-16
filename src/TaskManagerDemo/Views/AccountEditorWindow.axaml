@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TaskManagerDemo.ViewModels"
+        x:Class="TaskManagerDemo.Views.AccountEditorWindow"
+        x:DataType="vm:AccountEditorViewModel"
+        Title="Новый аккаунт"
+        Width="400"
+        Height="430"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="12">
+        <TextBlock Text="Логин" />
+        <TextBox Text="{Binding Login, Mode=TwoWay}"
+                 IsEnabled="{Binding !IsBusy}" />
+
+        <TextBlock Text="Пароль" />
+        <TextBox x:Name="PasswordBox"
+                 Text="{Binding Password, Mode=TwoWay}"
+                 PasswordChar="●"
+                 IsEnabled="{Binding !IsBusy}" />
+
+        <CheckBox Content="Показать пароль"
+                  IsChecked="{Binding #PasswordBox.RevealPassword, Mode=TwoWay}" />
+
+        <TextBlock Text="Роль" />
+        <ComboBox ItemsSource="{Binding AvailableRoles}"
+                  SelectedItem="{Binding Role, Mode=TwoWay}"
+                  IsEnabled="{Binding !IsBusy}" />
+
+        <TextBlock Text="{Binding ErrorMessage}"
+                   Foreground="Red"
+                   TextWrapping="Wrap" />
+
+        <ProgressBar IsIndeterminate="True"
+                     IsVisible="{Binding IsBusy}" />
+
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Content="Сохранить"
+                    Command="{Binding SaveCommand}" />
+
+            <Button Content="Отмена"
+                    Click="OnCancelClick"
+                    IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

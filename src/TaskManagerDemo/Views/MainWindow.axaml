@@ -23,6 +23,10 @@
                         IsVisible="{Binding IsAdmin}">
                 <TextBlock Text="Аккаунты"
                            FontSize="18" />
+                
+                <Button Content="Создать аккаунт"
+                        Click="OnCreateAccountClick"
+                        IsEnabled="{Binding !AccountList.IsBusy}" />
 
                 <Button Content="Загрузить аккаунты"
                         Command="{Binding AccountList.LoadCommand}" />
