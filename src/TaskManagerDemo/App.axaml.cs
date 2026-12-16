@@ -1,5 +1,4 @@
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,17 +23,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var services = new ServiceCollection();
-
-            services.AddSingleton<MainWindowViewModel>();
-            services.AddTransient<LoginWindowViewModel>();
-            services.AddTransient<LoginWindowService>();
-            services.AddSingleton<AuthenticationService>();
-            
-            services.AddSingleton<IPasswordHasher<Account>, PasswordHasher<Account>>();
-            services.AddSingleton<DatabaseConnectionFactory>();
-            services.AddSingleton<DatabaseInitializer>();
-            services.AddSingleton<IAccountRepository, AccountRepository>();
-
+            services.AddApplicationDependencies();
             var serviceProvider = services.BuildServiceProvider();
 
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
