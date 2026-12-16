@@ -5,7 +5,7 @@ using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
 using TaskManagerDemo.ViewModels;
 
-namespace TaskManagerDemo;
+namespace TaskManagerDemo.Startup;
 
 public static class DependencyInjection
 {

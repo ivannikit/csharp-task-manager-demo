@@ -5,7 +5,7 @@ using TaskManagerDemo.Data;
 using TaskManagerDemo.Services;
 using TaskManagerDemo.ViewModels;
 
-namespace TaskManagerDemo;
+namespace TaskManagerDemo.Startup;
 
 public static class ApplicationFlowFactory
 {

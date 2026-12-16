@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace TaskManagerDemo;
+namespace TaskManagerDemo.Views;
 
 public partial class LoginWindow : Window
 {

@@ -7,7 +7,7 @@ using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
 using TaskManagerDemo.ViewModels;
 
-namespace TaskManagerDemo;
+namespace TaskManagerDemo.Startup;
 
 public sealed class ApplicationFlow
 {
@@ -47,7 +47,7 @@ public sealed class ApplicationFlow
         {
             Trace.WriteLine(exception);
 
-            var errorWindow = new DatabaseErrorWindow();
+            var errorWindow = new Views.DatabaseErrorWindow();
             await errorWindow.ShowAndWaitAsync();
             return false;
         }
@@ -73,7 +73,7 @@ public sealed class ApplicationFlow
     private async Task<bool> ShowMainWindowAsync(Account account)
     {
         var viewModel = _createMainViewModel.Invoke(account);
-        var window = new MainWindow { DataContext = viewModel };
+        var window = new Views.MainWindow { DataContext = viewModel };
 
         var closed = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously);

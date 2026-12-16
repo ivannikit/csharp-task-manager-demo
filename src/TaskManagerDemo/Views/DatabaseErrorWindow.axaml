@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="TaskManagerDemo.DatabaseErrorWindow"
+        x:Class="TaskManagerDemo.Views.DatabaseErrorWindow"
         Title="Ошибка базы данных"
         Width="420"
         Height="180"

@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace TaskManagerDemo;
+namespace TaskManagerDemo.Views;
 
 public partial class DatabaseErrorWindow : Window
 {

@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TaskManagerDemo.ViewModels"
-        x:Class="TaskManagerDemo.MainWindow"
+        x:Class="TaskManagerDemo.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="TaskManagerDemo">
     <StackPanel Margin="24" Spacing="8">

@@ -19,7 +19,7 @@ public sealed class LoginWindowService
         var result = new TaskCompletionSource<Account?>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var window = new LoginWindow { DataContext = _viewModel };
+        var window = new Views.LoginWindow { DataContext = _viewModel };
         void OnWindowClosed(object? sender, EventArgs e) => result.TrySetResult(null);
         window.Closed += OnWindowClosed;
         
