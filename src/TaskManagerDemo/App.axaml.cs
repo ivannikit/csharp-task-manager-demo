@@ -1,9 +1,10 @@
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Microsoft.Extensions.DependencyInjection;
 using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
 using TaskManagerDemo.Data;
@@ -29,8 +30,10 @@ public partial class App : Application
             services.AddTransient<LoginWindowService>();
             services.AddSingleton<AuthenticationService>();
             
+            services.AddSingleton<IPasswordHasher<Account>, PasswordHasher<Account>>();
             services.AddSingleton<DatabaseConnectionFactory>();
             services.AddSingleton<DatabaseInitializer>();
+            services.AddSingleton<IAccountRepository, AccountRepository>();
 
             var serviceProvider = services.BuildServiceProvider();
 
@@ -39,6 +42,24 @@ public partial class App : Application
 
             desktop.Startup += async (_, _) =>
             {
+                try
+                {
+                    var databaseInitializer =
+                        serviceProvider.GetRequiredService<DatabaseInitializer>();
+
+                    await databaseInitializer.InitializeAsync();
+                }
+                catch (System.Exception exception)
+                {
+                    System.Diagnostics.Trace.WriteLine(exception);
+
+                    var errorWindow = new DatabaseErrorWindow();
+                    await errorWindow.ShowAndWaitAsync();
+
+                    desktop.Shutdown();
+                    return;
+                }
+                
                 while (true)
                 {
                     var loginWindowService =

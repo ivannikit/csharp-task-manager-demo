@@ -25,8 +25,8 @@ public sealed class LoginWindowService
         
         void OnLoginSucceeded(Account account)
         {
-            result.TrySetResult(account);
-            window.Close();
+            if (result.TrySetResult(account))
+                window.Close();
         }
         _viewModel.LoginSucceeded += OnLoginSucceeded;
 

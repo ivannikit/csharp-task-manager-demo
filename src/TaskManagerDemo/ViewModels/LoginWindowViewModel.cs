@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -15,6 +17,7 @@ public sealed class LoginWindowViewModel : INotifyPropertyChanged
     private string _login = string.Empty;
     private string _password = string.Empty;
     private string _errorMessage = string.Empty;
+    private bool _isBusy;
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action<Account>? LoginSucceeded;
@@ -24,7 +27,7 @@ public sealed class LoginWindowViewModel : INotifyPropertyChanged
     public LoginWindowViewModel(AuthenticationService authenticationService)
     {
         _authenticationService = authenticationService;
-        LoginCommand = new RelayCommand(AttemptLogin);
+        LoginCommand = new AsyncRelayCommand(AttemptLoginAsync);
     }
 
     public string Login
@@ -65,22 +68,51 @@ public sealed class LoginWindowViewModel : INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
+    
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (_isBusy == value)
+                return;
+
+            _isBusy = value;
+            OnPropertyChanged();
+        }
+    }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
     
-    private void AttemptLogin()
+    private async Task AttemptLoginAsync()
     {
-        var account = _authenticationService.Authenticate(Login, Password);
-        if (account is not null)
-        {
-            LoginSucceeded?.Invoke(account);
-            return;
-        }
+        IsBusy = true;
+        ErrorMessage = string.Empty;
 
-        Password = string.Empty;
-        ErrorMessage = "Неверный логин или пароль";
+        try
+        {
+            var account = await _authenticationService.AuthenticateAsync(Login, Password);
+
+            if (account is not null)
+            {
+                LoginSucceeded?.Invoke(account);
+                return;
+            }
+
+            Password = string.Empty;
+            ErrorMessage = "Неверный логин или пароль";
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine(exception);
+            ErrorMessage = "Не удалось выполнить вход. Попробуйте ещё раз.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 }

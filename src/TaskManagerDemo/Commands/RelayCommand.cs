@@ -16,7 +16,7 @@ public sealed class RelayCommand : ICommand
 
     public void Execute(object? parameter)
     {
-        _execute();
+        _execute.Invoke();
     }
 
     public event EventHandler? CanExecuteChanged

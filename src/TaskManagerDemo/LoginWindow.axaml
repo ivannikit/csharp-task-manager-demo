@@ -5,19 +5,21 @@
         x:Class="TaskManagerDemo.LoginWindow"
         Title="Вход"
         Width="360"
-        Height="320"
+        Height="350"
         WindowStartupLocation="CenterScreen">
     <StackPanel Margin="24" Spacing="12">
         <TextBlock Text="Вход в систему"
                    FontSize="20" />
 
         <TextBlock Text="Логин" />
-        <TextBox Text="{Binding Login, Mode=TwoWay}" />
+        <TextBox Text="{Binding Login, Mode=TwoWay}"
+                 IsEnabled="{Binding !IsBusy}"/>
 
         <TextBlock Text="Пароль" />
-        <TextBox x:Name="PasswordBox" 
+        <TextBox x:Name="PasswordBox"
                  Text="{Binding Password, Mode=TwoWay}"
-                 PasswordChar="●" />
+                 PasswordChar="●"
+                 IsEnabled="{Binding !IsBusy}" />
 
         <CheckBox Content="Показать пароль"
                   IsChecked="{Binding #PasswordBox.RevealPassword, Mode=TwoWay}"/>
@@ -29,5 +31,8 @@
                 Command="{Binding LoginCommand}"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" />
+        
+        <ProgressBar IsIndeterminate="True"
+                     IsVisible="{Binding IsBusy}" />
     </StackPanel>
 </Window>

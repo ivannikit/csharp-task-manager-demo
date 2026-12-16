@@ -1,14 +1,39 @@
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
+using TaskManagerDemo.Data;
 using TaskManagerDemo.Models;
 
 namespace TaskManagerDemo.Services;
 
 public sealed class AuthenticationService
 {
-    public Account? Authenticate(string login, string password)
-    {
-        if (login == "demo" && password == "demo")
-            return new Account(1, login, AccountRole.Admin);
+    private readonly IAccountRepository _accountRepository;
+    private readonly IPasswordHasher<Account> _passwordHasher;
 
-        return null;
+    public AuthenticationService(
+        IAccountRepository accountRepository,
+        IPasswordHasher<Account> passwordHasher)
+    {
+        _accountRepository = accountRepository;
+        _passwordHasher = passwordHasher;
+    }
+    
+    public async Task<Account?> AuthenticateAsync(string login, string password)
+    {
+        login = login.Trim();
+        var credentials = await _accountRepository.FindByLoginAsync(login);
+
+        if (credentials is null)
+            return null;
+
+        var result = await Task.Run(() =>
+            _passwordHasher.VerifyHashedPassword(
+                credentials.Account,
+                credentials.PasswordHash,
+                password));
+
+        return result == PasswordVerificationResult.Failed
+            ? null
+            : credentials.Account;
     }
 }
