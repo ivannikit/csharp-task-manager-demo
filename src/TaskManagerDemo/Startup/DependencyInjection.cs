@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddTransient<LoginWindowViewModel>();
         services.AddTransient<LoginWindowService>();
         services.AddSingleton<AuthenticationService>();
+        services.AddSingleton<AccountService>();
 
         services.AddSingleton<IPasswordHasher<Account>, PasswordHasher<Account>>();
         services.AddSingleton<DatabaseConnectionFactory>();

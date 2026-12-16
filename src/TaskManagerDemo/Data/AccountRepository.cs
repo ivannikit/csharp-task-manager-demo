@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using TaskManagerDemo.Models;
 
@@ -40,6 +41,37 @@ public sealed class AccountRepository : IAccountRepository
 
             string passwordHash = reader.GetString(3);
             return new AccountCredentials(account, passwordHash);
+        });
+    }
+    
+    public Task<IReadOnlyList<Account>> GetAllAsync()
+    {
+        return Task.Run(async () =>
+        {
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                                  SELECT Id, Login, Role
+                                  FROM Accounts
+                                  ORDER BY Login COLLATE NOCASE, Id;
+                                  """;
+
+            await using var reader = await command.ExecuteReaderAsync();
+            var accounts = new List<Account>();
+
+            while (await reader.ReadAsync())
+            {
+                var account = new Account(
+                    reader.GetInt64(0),
+                    reader.GetString(1),
+                    (AccountRole)reader.GetInt32(2));
+
+                accounts.Add(account);
+            }
+
+            return (IReadOnlyList<Account>)accounts;
         });
     }
 }

@@ -1,18 +1,54 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TaskManagerDemo.ViewModels"
+        xmlns:models="using:TaskManagerDemo.Models"
         x:Class="TaskManagerDemo.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="TaskManagerDemo">
-    <StackPanel Margin="24" Spacing="8">
-        <TextBlock Text="{Binding Title}"
-                   FontSize="20" />
+        Title="TaskManagerDemo"
+        Width="600"
+        Height="450">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <TextBlock Text="{Binding Title}"
+                       FontSize="20" />
 
-        <TextBlock Text="{Binding Account.Login}" />
+            <TextBlock Text="{Binding CurrentAccount.Login}" />
 
-        <TextBlock Text="{Binding Account.Role}" />
-        
-        <Button Content="Выйти"
-                Command="{Binding LogoutCommand}" />
-    </StackPanel>
+            <TextBlock Text="{Binding CurrentAccount.Role}" />
+
+            <Button Content="Выйти"
+                    Command="{Binding LogoutCommand}" />
+
+            <StackPanel Spacing="8"
+                        IsVisible="{Binding IsAdmin}">
+                <TextBlock Text="Аккаунты"
+                           FontSize="18" />
+
+                <Button Content="Загрузить аккаунты"
+                        Command="{Binding AccountList.LoadCommand}" />
+                
+                <TextBox PlaceholderText="Поиск по логину"
+                         Text="{Binding AccountList.SearchText, Mode=TwoWay}" />
+
+                <ProgressBar IsIndeterminate="True"
+                             IsVisible="{Binding AccountList.IsBusy}" />
+
+                <TextBlock Text="{Binding AccountList.ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+
+        <ListBox ItemsSource="{Binding AccountList.Accounts}"
+                 IsVisible="{Binding IsAdmin}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:Account">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <TextBlock Text="{Binding Login}" />
+                        <TextBlock Text="{Binding Role}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
 </Window>

@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using TaskManagerDemo.Commands;
+using TaskManagerDemo.Models;
+using TaskManagerDemo.Services;
+
+namespace TaskManagerDemo.ViewModels;
+
+public sealed class AccountListViewModel : INotifyPropertyChanged
+{
+    private readonly Account _currentAccount;
+    private readonly AccountService _accountService;
+    private IReadOnlyList<Account> _loadedAccounts = Array.Empty<Account>();
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ObservableCollection<Account> Accounts { get; } = new();
+
+    public ICommand LoadCommand { get; }
+
+    public AccountListViewModel(Account currentAccount, AccountService accountService)
+    {
+        _currentAccount = currentAccount;
+        _accountService = accountService;
+        LoadCommand = new AsyncRelayCommand(LoadAsync);
+    }
+
+    public bool IsBusy
+    {
+        get;
+        private set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string ErrorMessage
+    {
+        get;
+        private set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    public string SearchText
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            OnPropertyChanged();
+            ApplySearch();
+        }
+    } = string.Empty;
+
+    private void ApplySearch()
+    {
+        Accounts.Clear();
+        foreach (var account in _loadedAccounts)
+        {
+            if (account.Login.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+                Accounts.Add(account);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+
+        try
+        {
+            _loadedAccounts = await _accountService.GetAllAsync(_currentAccount);
+            ApplySearch();
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine(exception);
+            ErrorMessage = "Не удалось загрузить аккаунты.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+}

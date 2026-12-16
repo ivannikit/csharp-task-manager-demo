@@ -77,5 +77,10 @@ public sealed class AuthenticationServiceTest
 
             return Task.FromResult(matches ? _credentials : null);
         }
+        
+        public Task<System.Collections.Generic.IReadOnlyList<Account>> GetAllAsync()
+        {
+            throw new NotSupportedException();
+        }
     }
 }
