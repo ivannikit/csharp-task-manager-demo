@@ -89,4 +89,12 @@ public sealed class AccountService
 
         return await _accountRepository.UpdateAsync(id, login, role, passwordHash);
     }
+    
+    public async Task<bool> DeleteAsync(Account currentAccount, long id)
+    {
+        if (currentAccount.Role != AccountRole.Admin)
+            throw new AccessDeniedException();
+
+        return await _accountRepository.DeleteAsync(id);
+    }
 }

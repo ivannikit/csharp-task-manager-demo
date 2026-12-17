@@ -1,6 +1,7 @@
 using System;
 using System.Windows.Input;
 using System.ComponentModel;
+using System.Threading.Tasks;
 using TaskManagerDemo.Commands;
 using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
@@ -48,5 +49,13 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
         if (AccountList.LoadCommand.CanExecute(null))
             AccountList.LoadCommand.Execute(null);
+    }
+    
+    public async Task DeleteAccountAsync(long id)
+    {
+        var deleted = await AccountList.DeleteAsync(id);
+
+        if (deleted && id == CurrentAccount.Id)
+            RequestLogout();
     }
 }

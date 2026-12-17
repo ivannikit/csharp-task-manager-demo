@@ -10,6 +10,8 @@ public interface IAccountRepository
     
     Task<Account?> UpdateAsync(long id, string login, AccountRole role, string? passwordHash);
     
+    Task<bool> DeleteAsync(long id);
+    
     Task<AccountCredentials?> FindByLoginAsync(string login);
     
     Task<IReadOnlyList<Account>> GetAllAsync();

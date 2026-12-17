@@ -13,7 +13,7 @@
 
         <TextBlock Text="Логин" />
         <TextBox Text="{Binding Login, Mode=TwoWay}"
-                 IsEnabled="{Binding !IsBusy}"/>
+                 IsEnabled="{Binding !IsBusy}" />
 
         <TextBlock Text="Пароль" />
         <TextBox x:Name="PasswordBox"
@@ -22,10 +22,10 @@
                  IsEnabled="{Binding !IsBusy}" />
 
         <CheckBox Content="Показать пароль"
-                  IsChecked="{Binding #PasswordBox.RevealPassword, Mode=TwoWay}"/>
+                  IsChecked="{Binding #PasswordBox.RevealPassword, Mode=TwoWay}" />
 
         <TextBlock Text="{Binding ErrorMessage}"
-                   Foreground="Red"/>
+                   Foreground="Red" />
 
         <Button Content="Войти"
                 Command="{Binding LoginCommand}"

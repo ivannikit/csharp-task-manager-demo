@@ -89,6 +89,8 @@ public sealed class CreateAccountTest
         {
             throw new NotSupportedException();
         }
+        
+        public Task<bool> DeleteAsync(long id) => throw new NotSupportedException();
 
         public Task<AccountCredentials?> FindByLoginAsync(string login)
         {

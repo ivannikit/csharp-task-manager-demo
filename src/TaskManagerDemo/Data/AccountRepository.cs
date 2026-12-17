@@ -48,88 +48,90 @@ public sealed class AccountRepository : IAccountRepository
             }
         });
     }
-    
+
     public Task<Account?> UpdateAsync(long id, string login, AccountRole role, string? passwordHash)
-{
-    return Task.Run<Account?>(async () =>
     {
-        await using var connection = _connectionFactory.CreateConnection();
-        await connection.OpenAsync();
-
-        await using var transaction = connection.BeginTransaction(deferred: false);
-
-        await using var roleCommand = connection.CreateCommand();
-        roleCommand.Transaction = transaction;
-        roleCommand.CommandText = """
-                                  SELECT Role
-                                  FROM Accounts
-                                  WHERE Id = $id;
-                                  """;
-        roleCommand.Parameters.AddWithValue("$id", id);
-
-        var storedRole = await roleCommand.ExecuteScalarAsync();
-        if (storedRole is null)
-            return null;
-
-        var currentRole = (AccountRole)Convert.ToInt32(storedRole);
-        if (currentRole == AccountRole.Admin && role != AccountRole.Admin)
+        return Task.Run<Account?>(async () =>
         {
-            await using var otherAdminCommand = connection.CreateCommand();
-            otherAdminCommand.Transaction = transaction;
-            otherAdminCommand.CommandText = """
-                                            SELECT 1
-                                            FROM Accounts
-                                            WHERE Role = $adminRole AND Id <> $id
-                                            LIMIT 1;
-                                            """;
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
 
-            otherAdminCommand.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
-            otherAdminCommand.Parameters.AddWithValue("$id", id);
+            await using var transaction = connection.BeginTransaction(deferred: false);
 
-            if (await otherAdminCommand.ExecuteScalarAsync() is null)
-                throw new LastAdminException();
-        }
+            var currentRole = await FindRoleAsync(connection, transaction, id);
+            if (currentRole is null)
+                return null;
 
-        await using var updateCommand = connection.CreateCommand();
-        updateCommand.Transaction = transaction;
-        updateCommand.CommandText = """
-                                    UPDATE Accounts
-                                    SET Login = $login, Role = $role
-                                    WHERE Id = $id;
-                                    """;
-        updateCommand.Parameters.AddWithValue("$login", login);
-        updateCommand.Parameters.AddWithValue("$role", (int)role);
-        updateCommand.Parameters.AddWithValue("$id", id);
+            if (currentRole == AccountRole.Admin && role != AccountRole.Admin)
+                await EnsureAnotherAdminExistsAsync(connection, transaction, id);
 
-        try
+            await using var updateCommand = connection.CreateCommand();
+            updateCommand.Transaction = transaction;
+            updateCommand.CommandText = """
+                                        UPDATE Accounts
+                                        SET Login = $login, Role = $role
+                                        WHERE Id = $id;
+                                        """;
+            updateCommand.Parameters.AddWithValue("$login", login);
+            updateCommand.Parameters.AddWithValue("$role", (int)role);
+            updateCommand.Parameters.AddWithValue("$id", id);
+
+            try
+            {
+                await updateCommand.ExecuteNonQueryAsync();
+            }
+            catch (SqliteException exception)
+                when (exception.SqliteExtendedErrorCode == SqliteConstraintUnique)
+            {
+                throw new LoginAlreadyExistsException(exception);
+            }
+
+            if (passwordHash is not null)
+            {
+                await using var passwordCommand = connection.CreateCommand();
+                passwordCommand.Transaction = transaction;
+                passwordCommand.CommandText = """
+                                              UPDATE Accounts
+                                              SET PasswordHash = $passwordHash
+                                              WHERE Id = $id;
+                                              """;
+                passwordCommand.Parameters.AddWithValue("$passwordHash", passwordHash);
+                passwordCommand.Parameters.AddWithValue("$id", id);
+
+                await passwordCommand.ExecuteNonQueryAsync();
+            }
+
+            await transaction.CommitAsync();
+            return new Account(id, login, role);
+        });
+    }
+    
+    public Task<bool> DeleteAsync(long id)
+    {
+        return Task.Run(async () =>
         {
-            await updateCommand.ExecuteNonQueryAsync();
-        }
-        catch (SqliteException exception)
-            when (exception.SqliteExtendedErrorCode == SqliteConstraintUnique)
-        {
-            throw new LoginAlreadyExistsException(exception);
-        }
-        
-        if (passwordHash is not null)
-        {
-            await using var passwordCommand = connection.CreateCommand();
-            passwordCommand.Transaction = transaction;
-            passwordCommand.CommandText = """
-                                          UPDATE Accounts
-                                          SET PasswordHash = $passwordHash
-                                          WHERE Id = $id;
-                                          """;
-            passwordCommand.Parameters.AddWithValue("$passwordHash", passwordHash);
-            passwordCommand.Parameters.AddWithValue("$id", id);
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
 
-            await passwordCommand.ExecuteNonQueryAsync();
-        }
+            await using var transaction = connection.BeginTransaction(deferred: false);
 
-        await transaction.CommitAsync();
-        return new Account(id, login, role);
-    });
-}
+            var currentRole = await FindRoleAsync(connection, transaction, id);
+            if (currentRole is null)
+                return false;
+
+            if (currentRole == AccountRole.Admin)
+                await EnsureAnotherAdminExistsAsync(connection, transaction, id);
+
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "DELETE FROM Accounts WHERE Id = $id;";
+            command.Parameters.AddWithValue("$id", id);
+            var deletedRows = await command.ExecuteNonQueryAsync();
+
+            await transaction.CommitAsync();
+            return deletedRows == 1;
+        });
+    }
 
     public Task<AccountCredentials?> FindByLoginAsync(string login)
     {
@@ -191,5 +193,43 @@ public sealed class AccountRepository : IAccountRepository
 
             return (IReadOnlyList<Account>)accounts;
         });
+    }
+    
+    private static async Task<AccountRole?> FindRoleAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        long id)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+                              SELECT Role
+                              FROM Accounts
+                              WHERE Id = $id;
+                              """;
+        command.Parameters.AddWithValue("$id", id);
+
+        var storedRole = await command.ExecuteScalarAsync();
+        return storedRole is null ? null : (AccountRole)Convert.ToInt32(storedRole);
+    }
+
+    private static async Task EnsureAnotherAdminExistsAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        long id)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+                              SELECT 1
+                              FROM Accounts
+                              WHERE Role = $adminRole AND Id <> $id
+                              LIMIT 1;
+                              """;
+        command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
+        command.Parameters.AddWithValue("$id", id);
+
+        if (await command.ExecuteScalarAsync() is null)
+            throw new LastAdminException();
     }
 }

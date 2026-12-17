@@ -21,7 +21,7 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
         
-        if(!viewModel.IsAdmin)
+        if (!viewModel.IsAdmin)
             return;
 
         if (!viewModel.AccountList.LoadCommand.CanExecute(null))
@@ -60,5 +60,25 @@ public partial class MainWindow : Window
 
         if (savedAccount is not null)
             viewModel.OnAccountSaved(savedAccount);
+    }
+    
+    private async void OnDeleteAccountClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+        
+        if (viewModel.AccountList.IsBusy)
+            return;
+
+        if (viewModel.AccountList.SelectedAccount is not Account account)
+            return;
+
+        var dialog = new ConfirmationWindow(
+            title: "Удаление аккаунта",
+            message: $"Удалить аккаунт «{account.Login}»?",
+            confirmButtonText: "Удалить");
+
+        if (await dialog.ShowDialog<bool?>(this) == true)
+            await viewModel.DeleteAccountAsync(account.Id);
     }
 }

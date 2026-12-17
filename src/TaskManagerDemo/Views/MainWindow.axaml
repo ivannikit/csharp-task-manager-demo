@@ -32,6 +32,10 @@
                         Click="OnEditAccountClick"
                         IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
 
+                <Button Content="Удалить"
+                        Click="OnDeleteAccountClick"
+                        IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
+                
                 <Button Content="Обновить список"
                         Command="{Binding AccountList.LoadCommand}" />
                 

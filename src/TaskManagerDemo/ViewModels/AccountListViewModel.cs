@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TaskManagerDemo.Commands;
+using TaskManagerDemo.Exceptions;
 using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
 
@@ -100,9 +102,67 @@ public sealed class AccountListViewModel : INotifyPropertyChanged
 
     private async Task LoadAsync()
     {
+        if (IsBusy)
+            return;
+
         IsBusy = true;
         ErrorMessage = string.Empty;
 
+        try
+        {
+            await ReloadAccountsAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> DeleteAsync(long id)
+    {
+        if (IsBusy)
+            return false;
+
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+
+        try
+        {
+            var deleted = await _accountService.DeleteAsync(_currentAccount, id);
+
+            if (deleted && id == _currentAccount.Id)
+                return true;
+
+            if (!deleted)
+                ErrorMessage = "Этот аккаунт уже удалён.";
+
+            await ReloadAccountsAsync();
+            return deleted;
+        }
+        catch (AccessDeniedException exception)
+        {
+            ErrorMessage = exception.Message;
+            return false;
+        }
+        catch (LastAdminException exception)
+        {
+            ErrorMessage = exception.Message;
+            return false;
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine(exception);
+            ErrorMessage = "Не удалось удалить аккаунт. Попробуйте ещё раз.";
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task ReloadAccountsAsync()
+    {
         try
         {
             _loadedAccounts = await _accountService.GetAllAsync(_currentAccount);
@@ -111,11 +171,7 @@ public sealed class AccountListViewModel : INotifyPropertyChanged
         catch (Exception exception)
         {
             Trace.WriteLine(exception);
-            ErrorMessage = "Не удалось загрузить аккаунты.";
-        }
-        finally
-        {
-            IsBusy = false;
+            ErrorMessage = "Не удалось обновить список аккаунтов.";
         }
     }
 

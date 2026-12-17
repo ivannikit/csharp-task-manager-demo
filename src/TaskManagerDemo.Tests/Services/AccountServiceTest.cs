@@ -67,16 +67,18 @@ public sealed class AccountServiceTest
         {
             throw new NotSupportedException();
         }
+        
+        public Task<bool> DeleteAsync(long id) => throw new NotSupportedException();
+        
+        public Task<AccountCredentials?> FindByLoginAsync(string login)
+        {
+            throw new NotSupportedException();
+        }
 
         public Task<IReadOnlyList<Account>> GetAllAsync()
         {
             CallCount++;
             return Task.FromResult(_accounts);
-        }
-
-        public Task<AccountCredentials?> FindByLoginAsync(string login)
-        {
-            throw new NotSupportedException();
         }
     }
 }
