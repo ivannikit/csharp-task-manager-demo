@@ -84,6 +84,11 @@ public sealed class CreateAccountTest
 
             return Task.FromResult(new Account(2, login, role));
         }
+        
+        public Task<Account?> UpdateAsync(long id, string login, AccountRole role, string? passwordHash)
+        {
+            throw new NotSupportedException();
+        }
 
         public Task<AccountCredentials?> FindByLoginAsync(string login)
         {

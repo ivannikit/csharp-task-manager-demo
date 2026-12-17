@@ -26,7 +26,7 @@ public static class AccountInputValidator
     public static string? ValidatePassword(string? password)
     {
         if (string.IsNullOrEmpty(password))
-            return "Введите пароль.";
+            return "Пароль не может быть пустым.";
 
         if (password.Length < 6)
             return "Пароль должен содержать не менее 6 символов.";

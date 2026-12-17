@@ -56,4 +56,37 @@ public sealed class AccountService
 
         return await _accountRepository.CreateAsync(login, passwordHash, role);
     }
+    
+    public async Task<Account?> UpdateAsync(
+        Account currentAccount,
+        long id,
+        string login,
+        string? newPassword,
+        AccountRole role)
+    {
+        if (currentAccount.Role != AccountRole.Admin)
+            throw new AccessDeniedException();
+
+        var loginError = AccountInputValidator.ValidateLogin(login);
+        if (loginError is not null)
+            throw new ArgumentException(loginError, nameof(login));
+
+        if (!Enum.IsDefined(role))
+            throw new ArgumentOutOfRangeException(nameof(role));
+
+        login = login.Trim();
+        string? passwordHash = null;
+        if (!string.IsNullOrEmpty(newPassword))
+        {
+            var passwordError = AccountInputValidator.ValidatePassword(newPassword);
+            if (passwordError is not null)
+                throw new ArgumentException(passwordError, nameof(newPassword));
+
+            var account = new Account(id, login, role);
+            passwordHash = await Task.Run(() =>
+                _passwordHasher.HashPassword(account, newPassword));
+        }
+
+        return await _accountRepository.UpdateAsync(id, login, role, passwordHash);
+    }
 }

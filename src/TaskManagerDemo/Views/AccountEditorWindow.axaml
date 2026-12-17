@@ -3,7 +3,7 @@
         xmlns:vm="using:TaskManagerDemo.ViewModels"
         x:Class="TaskManagerDemo.Views.AccountEditorWindow"
         x:DataType="vm:AccountEditorViewModel"
-        Title="Новый аккаунт"
+        Title="{Binding Title}"
         Width="400"
         Height="430"
         WindowStartupLocation="CenterOwner">
@@ -12,7 +12,7 @@
         <TextBox Text="{Binding Login, Mode=TwoWay}"
                  IsEnabled="{Binding !IsBusy}" />
 
-        <TextBlock Text="Пароль" />
+        <TextBlock Text="{Binding PasswordLabel}" />
         <TextBox x:Name="PasswordBox"
                  Text="{Binding Password, Mode=TwoWay}"
                  PasswordChar="●"

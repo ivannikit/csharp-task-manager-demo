@@ -14,8 +14,8 @@ namespace TaskManagerDemo.ViewModels;
 
 public sealed class AccountListViewModel : INotifyPropertyChanged
 {
-    private readonly Account _currentAccount;
     private readonly AccountService _accountService;
+    private Account _currentAccount;
     private IReadOnlyList<Account> _loadedAccounts = Array.Empty<Account>();
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -41,6 +41,7 @@ public sealed class AccountListViewModel : INotifyPropertyChanged
 
             field = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(CanEditSelectedAccount));
         }
     }
 
@@ -70,6 +71,22 @@ public sealed class AccountListViewModel : INotifyPropertyChanged
             ApplySearch();
         }
     } = string.Empty;
+    
+    public Account? SelectedAccount
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanEditSelectedAccount));
+        }
+    }
+    
+    public bool CanEditSelectedAccount => SelectedAccount is not null && !IsBusy;
 
     private void ApplySearch()
     {
@@ -107,6 +124,8 @@ public sealed class AccountListViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
     
-    public AccountEditorViewModel CreateEditorViewModel() =>
-        new(_currentAccount, _accountService);
+    public AccountEditorViewModel CreateEditorViewModel(Account? accountToEdit = null) =>
+        new(_currentAccount, _accountService, accountToEdit);
+    
+    public void UpdateCurrentAccount(Account account) => _currentAccount = account;
 }

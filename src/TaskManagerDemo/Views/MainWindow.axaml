@@ -27,6 +27,10 @@
                 <Button Content="Создать аккаунт"
                         Click="OnCreateAccountClick"
                         IsEnabled="{Binding !AccountList.IsBusy}" />
+                
+                <Button Content="Редактировать"
+                        Click="OnEditAccountClick"
+                        IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
 
                 <Button Content="Обновить список"
                         Command="{Binding AccountList.LoadCommand}" />
@@ -44,6 +48,7 @@
         </StackPanel>
 
         <ListBox ItemsSource="{Binding AccountList.Accounts}"
+                 SelectedItem="{Binding AccountList.SelectedAccount, Mode=TwoWay}"
                  IsVisible="{Binding IsAdmin}">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="models:Account">

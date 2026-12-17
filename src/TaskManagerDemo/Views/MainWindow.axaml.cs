@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using TaskManagerDemo.Models;
@@ -31,19 +32,33 @@ public partial class MainWindow : Window
 
     private async void OnCreateAccountClick(object? sender, RoutedEventArgs e)
     {
+        if (DataContext is MainWindowViewModel viewModel)
+            await ShowAccountEditorAsync(viewModel);
+    }
+
+    private async void OnEditAccountClick(object? sender, RoutedEventArgs e)
+    {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
+        
+        if (viewModel.AccountList.IsBusy)
+            return;
 
-        var editorViewModel = viewModel.AccountList.CreateEditorViewModel();
-        var accountEditorWindow = new AccountEditorWindow(editorViewModel);
-        var account = await accountEditorWindow.ShowDialog<Account?>(this);
-        
-        if(account is null)
+        if (viewModel.AccountList.SelectedAccount is not Account account)
             return;
-        
-        if (!viewModel.AccountList.LoadCommand.CanExecute(null))
-            return;
-        
-        viewModel.AccountList.LoadCommand.Execute(null);
+
+        await ShowAccountEditorAsync(viewModel, account);
+    }
+
+    private async Task ShowAccountEditorAsync(
+        MainWindowViewModel viewModel,
+        Account? accountToEdit = null)
+    {
+        var editorViewModel = viewModel.AccountList.CreateEditorViewModel(accountToEdit);
+        var editorWindow = new AccountEditorWindow(editorViewModel);
+        var savedAccount = await editorWindow.ShowDialog<Account?>(this);
+
+        if (savedAccount is not null)
+            viewModel.OnAccountSaved(savedAccount);
     }
 }

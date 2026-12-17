@@ -62,6 +62,11 @@ public sealed class AccountServiceTest
         {
             throw new NotSupportedException();
         }
+        
+        public Task<Account?> UpdateAsync(long id, string login, AccountRole role, string? passwordHash)
+        {
+            throw new NotSupportedException();
+        }
 
         public Task<IReadOnlyList<Account>> GetAllAsync()
         {
