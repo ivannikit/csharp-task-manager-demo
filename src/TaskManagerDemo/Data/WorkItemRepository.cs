@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using TaskManagerDemo.Models;
+
+namespace TaskManagerDemo.Data;
+
+public sealed class WorkItemRepository : IWorkItemRepository
+{
+    private readonly DatabaseConnectionFactory _connectionFactory;
+
+    public WorkItemRepository(DatabaseConnectionFactory connectionFactory)
+    {
+        _connectionFactory = connectionFactory;
+    }
+
+    public Task<IReadOnlyList<WorkItem>> GetVisibleToAsync(long accountId)
+    {
+        return Task.Run<IReadOnlyList<WorkItem>>(async () =>
+        {
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT item.Id, item.Title, item.Description, item.CreatedTime,
+                       item.Status, item.AuthorId, item.AssigneeId
+                FROM WorkItems AS item
+                JOIN Accounts AS viewer ON viewer.Id = $accountId
+                WHERE CASE viewer.Role
+                    WHEN $userRole THEN item.AssigneeId = viewer.Id
+                    WHEN $managerRole THEN (item.AuthorId = viewer.Id OR item.AssigneeId = viewer.Id)
+                    WHEN $adminRole THEN 1
+                    ELSE 0
+                END
+                ORDER BY item.CreatedTime DESC, item.Id DESC;
+                """;
+
+            command.Parameters.AddWithValue("$accountId", accountId);
+            command.Parameters.AddWithValue("$userRole", (int)AccountRole.User);
+            command.Parameters.AddWithValue("$managerRole", (int)AccountRole.Manager);
+            command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
+
+            var items = new List<WorkItem>();
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                long id = reader.GetInt64(0);
+                string title = reader.GetString(1);
+                string description = reader.GetString(2);
+                
+                long unixCteatedTime = reader.GetInt64(3);
+                var createdTime = DateTimeOffset.FromUnixTimeMilliseconds(unixCteatedTime).UtcDateTime;
+
+                var status = (WorkStatus)reader.GetInt32(4);
+                long authorId = reader.GetInt64(5);
+                long assigneeId = reader.GetInt64(6);
+                
+                var item = new WorkItem(id, title, description, createdTime, status, authorId, assigneeId);
+                items.Add(item);
+            }
+
+            return items;
+        });
+    }
+}

@@ -21,5 +21,6 @@ public static class DependencyInjection
         services.AddSingleton<DatabaseConnectionFactory>();
         services.AddSingleton<DatabaseInitializer>();
         services.AddSingleton<IAccountRepository, AccountRepository>();
+        services.AddSingleton<IWorkItemRepository, WorkItemRepository>();
     }
 }
