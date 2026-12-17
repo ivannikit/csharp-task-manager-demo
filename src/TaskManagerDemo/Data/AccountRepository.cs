@@ -27,10 +27,10 @@ public sealed class AccountRepository : IAccountRepository
 
             await using var command = connection.CreateCommand();
             command.CommandText = """
-                                  INSERT INTO Accounts (Login, PasswordHash, Role)
-                                  VALUES ($login, $passwordHash, $role)
-                                  RETURNING Id;
-                                  """;
+                INSERT INTO Accounts (Login, PasswordHash, Role)
+                VALUES ($login, $passwordHash, $role)
+                RETURNING Id;
+                """;
 
             command.Parameters.AddWithValue("$login", login);
             command.Parameters.AddWithValue("$passwordHash", passwordHash);
@@ -41,7 +41,7 @@ public sealed class AccountRepository : IAccountRepository
                 var id = Convert.ToInt64(await command.ExecuteScalarAsync());
                 return new Account(id, login, role);
             }
-            catch (SqliteException exception) 
+            catch (SqliteException exception)
                 when (exception.SqliteExtendedErrorCode == SqliteConstraintUnique)
             {
                 throw new LoginAlreadyExistsException(exception);
@@ -68,10 +68,10 @@ public sealed class AccountRepository : IAccountRepository
             await using var updateCommand = connection.CreateCommand();
             updateCommand.Transaction = transaction;
             updateCommand.CommandText = """
-                                        UPDATE Accounts
-                                        SET Login = $login, Role = $role
-                                        WHERE Id = $id;
-                                        """;
+                UPDATE Accounts
+                SET Login = $login, Role = $role
+                WHERE Id = $id;
+                """;
             updateCommand.Parameters.AddWithValue("$login", login);
             updateCommand.Parameters.AddWithValue("$role", (int)role);
             updateCommand.Parameters.AddWithValue("$id", id);
@@ -91,10 +91,10 @@ public sealed class AccountRepository : IAccountRepository
                 await using var passwordCommand = connection.CreateCommand();
                 passwordCommand.Transaction = transaction;
                 passwordCommand.CommandText = """
-                                              UPDATE Accounts
-                                              SET PasswordHash = $passwordHash
-                                              WHERE Id = $id;
-                                              """;
+                    UPDATE Accounts
+                    SET PasswordHash = $passwordHash
+                    WHERE Id = $id;
+                    """;
                 passwordCommand.Parameters.AddWithValue("$passwordHash", passwordHash);
                 passwordCommand.Parameters.AddWithValue("$id", id);
 
@@ -142,10 +142,10 @@ public sealed class AccountRepository : IAccountRepository
 
             await using var command = connection.CreateCommand();
             command.CommandText = """
-                                  SELECT Id, Login, Role, PasswordHash
-                                  FROM Accounts
-                                  WHERE Login = $login;
-                                  """;
+                SELECT Id, Login, Role, PasswordHash
+                FROM Accounts
+                WHERE Login = $login;
+                """;
 
             command.Parameters.AddWithValue("$login", login);
 
@@ -173,10 +173,10 @@ public sealed class AccountRepository : IAccountRepository
 
             await using var command = connection.CreateCommand();
             command.CommandText = """
-                                  SELECT Id, Login, Role
-                                  FROM Accounts
-                                  ORDER BY Login COLLATE NOCASE, Id;
-                                  """;
+                SELECT Id, Login, Role
+                FROM Accounts
+                ORDER BY Login COLLATE NOCASE, Id;
+                """;
 
             await using var reader = await command.ExecuteReaderAsync();
             var accounts = new List<Account>();
@@ -203,10 +203,10 @@ public sealed class AccountRepository : IAccountRepository
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-                              SELECT Role
-                              FROM Accounts
-                              WHERE Id = $id;
-                              """;
+            SELECT Role
+            FROM Accounts
+            WHERE Id = $id;
+            """;
         command.Parameters.AddWithValue("$id", id);
 
         var storedRole = await command.ExecuteScalarAsync();
@@ -221,11 +221,11 @@ public sealed class AccountRepository : IAccountRepository
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-                              SELECT 1
-                              FROM Accounts
-                              WHERE Role = $adminRole AND Id <> $id
-                              LIMIT 1;
-                              """;
+            SELECT 1
+            FROM Accounts
+            WHERE Role = $adminRole AND Id <> $id
+            LIMIT 1;
+            """;
         command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
         command.Parameters.AddWithValue("$id", id);
 

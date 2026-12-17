@@ -33,7 +33,7 @@ public sealed class DatabaseInitializer
 
         var version = await GetVersionAsync(connection, transaction);
         
-        if (version > 1)
+        if (version is < 0 or > 2)
             throw new InvalidOperationException("Unsupported database version.");
 
         if (version == 0)
@@ -41,6 +41,14 @@ public sealed class DatabaseInitializer
             await CreateAccountsTableAsync(connection, transaction);
             await CreateInitialAdminAsync(connection, transaction);
             await SetVersionAsync(connection, transaction, 1);
+            version = 1;
+        }
+        
+        if (version == 1)
+        {
+            await CreateWorkItemsTableAsync(connection, transaction);
+            await SetVersionAsync(connection, transaction, 2);
+            version = 2;
         }
 
         await transaction.CommitAsync();
@@ -93,6 +101,27 @@ public sealed class DatabaseInitializer
         command.Parameters.AddWithValue("$login", admin.Login);
         command.Parameters.AddWithValue("$passwordHash", passwordHash);
         command.Parameters.AddWithValue("$role", (int)admin.Role);
+
+        await command.ExecuteNonQueryAsync();
+    }
+    
+    private static async Task CreateWorkItemsTableAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            CREATE TABLE WorkItems (
+                Id INTEGER PRIMARY KEY,
+                Title TEXT NOT NULL,
+                Description TEXT NOT NULL DEFAULT '',
+                CreatedTime INTEGER NOT NULL,
+                Status INTEGER NOT NULL DEFAULT 0 CHECK (Status IN (0, 1, 2)),
+                AuthorId INTEGER NOT NULL REFERENCES Accounts (Id) ON DELETE RESTRICT,
+                AssigneeId INTEGER NOT NULL REFERENCES Accounts (Id) ON DELETE RESTRICT
+            );
+            """;
 
         await command.ExecuteNonQueryAsync();
     }
