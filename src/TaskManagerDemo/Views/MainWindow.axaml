@@ -28,7 +28,7 @@
                         Click="OnCreateAccountClick"
                         IsEnabled="{Binding !AccountList.IsBusy}" />
 
-                <Button Content="Загрузить аккаунты"
+                <Button Content="Обновить список"
                         Command="{Binding AccountList.LoadCommand}" />
                 
                 <TextBox PlaceholderText="Поиск по логину"

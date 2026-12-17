@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using TaskManagerDemo.Models;
@@ -10,6 +11,22 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        
+        Opened += OnOpened;
+    }
+    
+    private void OnOpened(object? sender, EventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+        
+        if(!viewModel.IsAdmin)
+            return;
+
+        if (!viewModel.AccountList.LoadCommand.CanExecute(null))
+            return;
+        
+        viewModel.AccountList.LoadCommand.Execute(null);
     }
 
     private async void OnCreateAccountClick(object? sender, RoutedEventArgs e)
@@ -18,9 +35,9 @@ public partial class MainWindow : Window
             return;
 
         var editorViewModel = viewModel.AccountList.CreateEditorViewModel();
-        var window = new AccountEditorWindow(editorViewModel);
-
-        var account = await window.ShowDialog<Account?>(this);
+        var accountEditorWindow = new AccountEditorWindow(editorViewModel);
+        var account = await accountEditorWindow.ShowDialog<Account?>(this);
+        
         if(account is null)
             return;
         
