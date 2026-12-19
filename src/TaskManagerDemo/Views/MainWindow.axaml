@@ -18,50 +18,78 @@
 
             <Button Content="Выйти"
                     Command="{Binding LogoutCommand}" />
-
-            <StackPanel Spacing="8"
-                        IsVisible="{Binding IsAdmin}">
-                <TextBlock Text="Аккаунты"
-                           FontSize="18" />
-                
-                <Button Content="Создать аккаунт"
-                        Click="OnCreateAccountClick"
-                        IsEnabled="{Binding !AccountList.IsBusy}" />
-                
-                <Button Content="Редактировать"
-                        Click="OnEditAccountClick"
-                        IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
-
-                <Button Content="Удалить"
-                        Click="OnDeleteAccountClick"
-                        IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
-                
-                <Button Content="Обновить список"
-                        Command="{Binding AccountList.LoadCommand}" />
-                
-                <TextBox PlaceholderText="Поиск по логину"
-                         Text="{Binding AccountList.SearchText, Mode=TwoWay}" />
-
-                <ProgressBar IsIndeterminate="True"
-                             IsVisible="{Binding AccountList.IsBusy}" />
-
-                <TextBlock Text="{Binding AccountList.ErrorMessage}"
-                           Foreground="Red"
-                           TextWrapping="Wrap" />
-            </StackPanel>
         </StackPanel>
 
-        <ListBox ItemsSource="{Binding AccountList.Accounts}"
-                 SelectedItem="{Binding AccountList.SelectedAccount, Mode=TwoWay}"
-                 IsVisible="{Binding IsAdmin}">
-            <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="models:Account">
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <TextBlock Text="{Binding Login}" />
-                        <TextBlock Text="{Binding Role}" />
+        <TabControl Margin="0,12,0,0" SelectedIndex="0">
+            <TabItem Header="Задачи">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Spacing="8">
+                        <Button Content="Обновить список"
+                                Command="{Binding WorkItemList.LoadCommand}" />
+
+                        <TextBlock Text="{Binding WorkItemList.Message}"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+
+                    <ListBox ItemsSource="{Binding WorkItemList.Items}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkItemListRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <TextBlock Text="{Binding Item.Title}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding StatusText}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Аккаунты"
+                     IsVisible="{Binding IsAdmin}"
+                     IsEnabled="{Binding IsAdmin}">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Spacing="8">
+                        <Button Content="Создать аккаунт"
+                                Click="OnCreateAccountClick"
+                                IsEnabled="{Binding !AccountList.IsBusy}" />
+
+                        <Button Content="Редактировать"
+                                Click="OnEditAccountClick"
+                                IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
+
+                        <Button Content="Удалить"
+                                Click="OnDeleteAccountClick"
+                                IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
+
+                        <Button Content="Обновить список"
+                                Command="{Binding AccountList.LoadCommand}" />
+
+                        <TextBox PlaceholderText="Поиск по логину"
+                                 Text="{Binding AccountList.SearchText, Mode=TwoWay}" />
+
+                        <ProgressBar IsIndeterminate="True"
+                                     IsVisible="{Binding AccountList.IsBusy}" />
+
+                        <TextBlock Text="{Binding AccountList.ErrorMessage}"
+                                   Foreground="Red"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <ListBox ItemsSource="{Binding AccountList.Accounts}"
+                             SelectedItem="{Binding AccountList.SelectedAccount, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Account">
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <TextBlock Text="{Binding Login}" />
+                                    <TextBlock Text="{Binding Role}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

@@ -20,14 +20,12 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
-        
-        if (!viewModel.IsAdmin)
-            return;
 
-        if (!viewModel.AccountList.LoadCommand.CanExecute(null))
-            return;
-        
-        viewModel.AccountList.LoadCommand.Execute(null);
+        if (viewModel.WorkItemList.LoadCommand.CanExecute(null))
+            viewModel.WorkItemList.LoadCommand.Execute(null);
+
+        if (viewModel.IsAdmin && viewModel.AccountList.LoadCommand.CanExecute(null))
+            viewModel.AccountList.LoadCommand.Execute(null);
     }
 
     private async void OnCreateAccountClick(object? sender, RoutedEventArgs e)

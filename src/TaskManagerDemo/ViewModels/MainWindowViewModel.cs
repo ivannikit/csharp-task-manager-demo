@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Threading.Tasks;
 using TaskManagerDemo.Commands;
 using TaskManagerDemo.Models;
+using TaskManagerDemo.Data;
 using TaskManagerDemo.Services;
 
 namespace TaskManagerDemo.ViewModels;
@@ -12,6 +13,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 {
     public Account CurrentAccount { get; private set; }
     public AccountListViewModel AccountList { get; }
+    public WorkItemListViewModel WorkItemList { get; }
     public ICommand LogoutCommand { get; }
     
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -20,10 +22,14 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public string Title => "Менеджер задач";
     public bool IsAdmin => CurrentAccount.Role == AccountRole.Admin;
     
-    public MainWindowViewModel(Account currentAccount, AccountService accountService)
+    public MainWindowViewModel(
+        Account currentAccount,
+        AccountService accountService,
+        IWorkItemRepository workItemRepository)
     {
         CurrentAccount = currentAccount;
         AccountList = new AccountListViewModel(currentAccount, accountService);
+        WorkItemList = new WorkItemListViewModel(currentAccount.Id, workItemRepository);
         LogoutCommand = new RelayCommand(RequestLogout);
     }
 
