@@ -71,4 +71,49 @@ public sealed class WorkItemRepository : IWorkItemRepository
             return items;
         });
     }
+    
+    public Task<bool> UpdateStatusAsync(long accountId, long workItemId, WorkStatus status)
+    {
+        if (!Enum.IsDefined(status))
+            throw new ArgumentOutOfRangeException(nameof(status));
+
+        return Task.Run(async () =>
+        {
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE WorkItems
+                SET Status = $status
+                WHERE Id = $workItemId
+                  AND EXISTS (
+                      SELECT 1
+                      FROM Accounts AS actor
+                      WHERE actor.Id = $accountId
+                        AND (
+                            actor.Role = $adminRole
+                            OR (
+                                actor.Role = $managerRole
+                                AND WorkItems.AuthorId = actor.Id
+                            )
+                            OR (
+                                actor.Role IN ($userRole, $managerRole)
+                                AND WorkItems.AssigneeId = actor.Id
+                            )
+                        )
+                  );
+                """;
+
+            command.Parameters.AddWithValue("$status", (int)status);
+            command.Parameters.AddWithValue("$workItemId", workItemId);
+            command.Parameters.AddWithValue("$accountId", accountId);
+            command.Parameters.AddWithValue("$userRole", (int)AccountRole.User);
+            command.Parameters.AddWithValue("$managerRole", (int)AccountRole.Manager);
+            command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
+
+            var updatedRows = await command.ExecuteNonQueryAsync();
+            return updatedRows == 1;
+        });
+    }
 }
