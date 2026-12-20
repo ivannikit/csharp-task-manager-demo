@@ -30,19 +30,15 @@ public sealed class WorkItemRepository : IWorkItemRepository
                 JOIN Accounts AS viewer ON viewer.Id = $accountId
                 JOIN Accounts AS author ON author.Id = item.AuthorId
                 JOIN Accounts AS assignee ON assignee.Id = item.AssigneeId
-                WHERE CASE viewer.Role
-                    WHEN $userRole THEN item.AssigneeId = viewer.Id
-                    WHEN $managerRole THEN (item.AuthorId = viewer.Id OR item.AssigneeId = viewer.Id)
-                    WHEN $adminRole THEN 1
-                    ELSE 0
-                END
+                WHERE can_access_work_item(
+                    viewer.Role,
+                    item.AuthorId = viewer.Id,
+                    item.AssigneeId = viewer.Id
+                )
                 ORDER BY item.CreatedTime DESC, item.Id DESC;
                 """;
 
             command.Parameters.AddWithValue("$accountId", accountId);
-            command.Parameters.AddWithValue("$userRole", (int)AccountRole.User);
-            command.Parameters.AddWithValue("$managerRole", (int)AccountRole.Manager);
-            command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
 
             var items = new List<WorkItemDetails>();
             await using var reader = await command.ExecuteReaderAsync();
@@ -84,10 +80,10 @@ public sealed class WorkItemRepository : IWorkItemRepository
                   INSERT INTO WorkItems (Title, Description, CreatedTime, Status, AuthorId, AssigneeId)
                   SELECT $title, $description, $createdTime, $status, actor.Id, assignee.Id
                   FROM Accounts AS actor
-                  JOIN Accounts AS assignee
-                      ON assignee.Id = $assigneeId AND assignee.Role = $userRole
+                  JOIN Accounts AS assignee ON assignee.Id = $assigneeId
                   WHERE actor.Id = $accountId
-                    AND actor.Role IN ($managerRole, $adminRole)
+                    AND can_create_work_item(actor.Role)
+                    AND can_be_work_item_assignee(assignee.Role)
                   RETURNING Id;
                   """;
 
@@ -97,9 +93,6 @@ public sealed class WorkItemRepository : IWorkItemRepository
             command.Parameters.AddWithValue("$status", (int)WorkStatus.New);
             command.Parameters.AddWithValue("$accountId", accountId);
             command.Parameters.AddWithValue("$assigneeId", assigneeId);
-            command.Parameters.AddWithValue("$userRole", (int)AccountRole.User);
-            command.Parameters.AddWithValue("$managerRole", (int)AccountRole.Manager);
-            command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
 
             var result = await command.ExecuteScalarAsync();
             
@@ -129,16 +122,10 @@ public sealed class WorkItemRepository : IWorkItemRepository
                       SELECT 1
                       FROM Accounts AS actor
                       WHERE actor.Id = $accountId
-                        AND (
-                            actor.Role = $adminRole
-                            OR (
-                                actor.Role = $managerRole
-                                AND WorkItems.AuthorId = actor.Id
-                            )
-                            OR (
-                                actor.Role IN ($userRole, $managerRole)
-                                AND WorkItems.AssigneeId = actor.Id
-                            )
+                        AND can_access_work_item(
+                            actor.Role,
+                            WorkItems.AuthorId = actor.Id,
+                            WorkItems.AssigneeId = actor.Id
                         )
                   );
                 """;
@@ -146,9 +133,6 @@ public sealed class WorkItemRepository : IWorkItemRepository
             command.Parameters.AddWithValue("$status", (int)status);
             command.Parameters.AddWithValue("$workItemId", workItemId);
             command.Parameters.AddWithValue("$accountId", accountId);
-            command.Parameters.AddWithValue("$userRole", (int)AccountRole.User);
-            command.Parameters.AddWithValue("$managerRole", (int)AccountRole.Manager);
-            command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
 
             var updatedRows = await command.ExecuteNonQueryAsync();
             return updatedRows == 1;

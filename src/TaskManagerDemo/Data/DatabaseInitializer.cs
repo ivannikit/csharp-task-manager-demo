@@ -87,7 +87,7 @@ public sealed class DatabaseInitializer
         SqliteConnection connection,
         SqliteTransaction transaction)
     {
-        var admin = new Account(1, "admin", AccountRole.Admin);
+        var admin = new Account(1, "admin", AccountRolePolicy.AdministratorRole);
         var passwordHash = _passwordHasher.HashPassword(admin, "123456");
 
         await using var command = connection.CreateCommand();

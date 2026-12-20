@@ -22,7 +22,7 @@ public sealed class AccountEditorViewModel : INotifyPropertyChanged
 
     public string Login { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
-    public AccountRole Role { get; set; } = AccountRole.User;
+    public AccountRole Role { get; set; } = AccountRolePolicy.DefaultRole;
     public AccountRole[] AvailableRoles { get; } = Enum.GetValues<AccountRole>();
     public ICommand SaveCommand { get; }
 

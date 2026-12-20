@@ -23,7 +23,7 @@ public sealed class AccountService
 
     public async Task<IReadOnlyList<Account>> GetAllAsync(Account account)
     {
-        if (account.Role != AccountRole.Admin)
+        if (!account.Role.CanManageAccounts())
             throw new AccessDeniedException();
 
         return await _accountRepository.GetAllAsync();
@@ -35,7 +35,7 @@ public sealed class AccountService
         string password,
         AccountRole role)
     {
-        if (currentAccount.Role != AccountRole.Admin)
+        if (!currentAccount.Role.CanManageAccounts())
             throw new AccessDeniedException();
 
         var loginError = AccountInputValidator.ValidateLogin(login);
@@ -64,7 +64,7 @@ public sealed class AccountService
         string? newPassword,
         AccountRole role)
     {
-        if (currentAccount.Role != AccountRole.Admin)
+        if (!currentAccount.Role.CanManageAccounts())
             throw new AccessDeniedException();
 
         var loginError = AccountInputValidator.ValidateLogin(login);
@@ -92,7 +92,7 @@ public sealed class AccountService
     
     public async Task<bool> DeleteAsync(Account currentAccount, long id)
     {
-        if (currentAccount.Role != AccountRole.Admin)
+        if (!currentAccount.Role.CanManageAccounts())
             throw new AccessDeniedException();
 
         return await _accountRepository.DeleteAsync(id);

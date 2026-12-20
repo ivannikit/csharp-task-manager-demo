@@ -21,12 +21,9 @@ public sealed class WorkItemService
         _accountRepository = accountRepository;
     }
 
-    public static bool CanCreate(Account account) =>
-        account.Role is AccountRole.Manager or AccountRole.Admin;
-
     public Task<long?> CreateAsync(Account account, string title, string? description, long assigneeId)
     {
-        if (!CanCreate(account))
+        if (!account.Role.CanCreateWorkItem())
             throw new AccessDeniedException();
 
         if (string.IsNullOrWhiteSpace(title))
@@ -37,11 +34,11 @@ public sealed class WorkItemService
 
     public async Task<IReadOnlyList<Account>> GetAssigneesAsync(Account account)
     {
-        if (!CanCreate(account))
+        if (!account.Role.CanCreateWorkItem())
             throw new AccessDeniedException();
 
         var accounts = await _accountRepository.GetAllAsync();
-        return accounts.Where(candidate => candidate.Role == AccountRole.User).ToArray();
+        return accounts.Where(candidate => candidate.Role.CanBeWorkItemAssignee()).ToArray();
     }
     
     public Task<IReadOnlyList<WorkItemDetails>> GetVisibleToAsync(Account account) =>

@@ -62,7 +62,7 @@ public sealed class AccountRepository : IAccountRepository
             if (currentRole is null)
                 return null;
 
-            if (currentRole == AccountRole.Admin && role != AccountRole.Admin)
+            if (currentRole.Value.RequiresAnotherAdmin(role))
                 await EnsureAnotherAdminExistsAsync(connection, transaction, id);
 
             await using var updateCommand = connection.CreateCommand();
@@ -119,7 +119,7 @@ public sealed class AccountRepository : IAccountRepository
             if (currentRole is null)
                 return false;
 
-            if (currentRole == AccountRole.Admin)
+            if (currentRole.Value.RequiresAnotherAdmin())
                 await EnsureAnotherAdminExistsAsync(connection, transaction, id);
 
             await using var command = connection.CreateCommand();
@@ -226,7 +226,7 @@ public sealed class AccountRepository : IAccountRepository
             WHERE Role = $adminRole AND Id <> $id
             LIMIT 1;
             """;
-        command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
+        command.Parameters.AddWithValue("$adminRole", (int)AccountRolePolicy.AdministratorRole);
         command.Parameters.AddWithValue("$id", id);
 
         if (await command.ExecuteScalarAsync() is null)

@@ -98,13 +98,13 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
         SelectedStatus is { } option &&
         option.Status != item.Item.Status;
     
-    public bool CanCreateWorkItem => WorkItemService.CanCreate(_account);
+    public bool CanCreateWorkItem => _account.Role.CanCreateWorkItem();
 
     public WorkItemListViewModel(Account account, WorkItemService workItemService)
     {
         _account = account;
         _service = workItemService;
-        _showAssigneeInList = account.Role is AccountRole.Manager or AccountRole.Admin;
+        _showAssigneeInList = account.Role.IsWorkItemAssigneeVisibleInList();
         LoadCommand = new AsyncRelayCommand(LoadAsync);
         SaveStatusCommand = new AsyncRelayCommand(SaveStatusAsync);
     }

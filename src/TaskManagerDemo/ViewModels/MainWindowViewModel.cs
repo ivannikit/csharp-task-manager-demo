@@ -19,7 +19,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public event Action? LogoutRequested;
 
     public string Title => "Менеджер задач";
-    public bool IsAdmin => CurrentAccount.Role == AccountRole.Admin;
+    public bool IsAdmin => CurrentAccount.Role.IsAdmin();
     
     public MainWindowViewModel(
         Account currentAccount,
@@ -41,7 +41,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     {
         if (account.Id == CurrentAccount.Id)
         {
-            if (account.Role != CurrentAccount.Role)
+            if (CurrentAccount.Role.RequiresNewSession(account.Role))
             {
                 RequestLogout();
                 return;
