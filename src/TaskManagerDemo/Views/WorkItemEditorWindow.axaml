@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TaskManagerDemo.ViewModels"
+        xmlns:models="using:TaskManagerDemo.Models"
+        x:Class="TaskManagerDemo.Views.WorkItemEditorWindow"
+        x:DataType="vm:WorkItemEditorViewModel"
+        Title="Новая задача"
+        Width="420"
+        Height="430"
+        WindowStartupLocation="CenterOwner">
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="8">
+            <TextBlock Text="Название" />
+            <TextBox Text="{Binding Title, Mode=TwoWay}"
+                     IsEnabled="{Binding !IsBusy}" />
+
+            <TextBlock Text="Описание" />
+            <TextBox Text="{Binding Description, Mode=TwoWay}"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     Height="96"
+                     IsEnabled="{Binding !IsBusy}" />
+
+            <TextBlock Text="Исполнитель" />
+            <ComboBox ItemsSource="{Binding Assignees}"
+                      SelectedItem="{Binding SelectedAssignee, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      IsEnabled="{Binding !IsBusy}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:Account">
+                        <TextBlock Text="{Binding Login}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="Red"
+                       TextWrapping="Wrap" />
+
+            <ProgressBar IsIndeterminate="True"
+                         IsVisible="{Binding IsBusy}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Content="Сохранить"
+                        Command="{Binding SaveCommand}"
+                        IsEnabled="{Binding !IsBusy}" />
+                <Button Content="Отмена"
+                        Click="OnCancelClick"
+                        IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

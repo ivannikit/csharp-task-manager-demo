@@ -72,6 +72,44 @@ public sealed class WorkItemRepository : IWorkItemRepository
         });
     }
     
+    public Task<long?> CreateAsync(long accountId, string title, string description, long assigneeId)
+    {
+        return Task.Run<long?>(async () =>
+        {
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                  INSERT INTO WorkItems (Title, Description, CreatedTime, Status, AuthorId, AssigneeId)
+                  SELECT $title, $description, $createdTime, $status, actor.Id, assignee.Id
+                  FROM Accounts AS actor
+                  JOIN Accounts AS assignee
+                      ON assignee.Id = $assigneeId AND assignee.Role = $userRole
+                  WHERE actor.Id = $accountId
+                    AND actor.Role IN ($managerRole, $adminRole)
+                  RETURNING Id;
+                  """;
+
+            command.Parameters.AddWithValue("$title", title);
+            command.Parameters.AddWithValue("$description", description);
+            command.Parameters.AddWithValue("$createdTime", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            command.Parameters.AddWithValue("$status", (int)WorkStatus.New);
+            command.Parameters.AddWithValue("$accountId", accountId);
+            command.Parameters.AddWithValue("$assigneeId", assigneeId);
+            command.Parameters.AddWithValue("$userRole", (int)AccountRole.User);
+            command.Parameters.AddWithValue("$managerRole", (int)AccountRole.Manager);
+            command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
+
+            var result = await command.ExecuteScalarAsync();
+            
+            if(result is null)
+                return null;
+            
+            return Convert.ToInt64(result);
+        });
+    }
+    
     public Task<bool> UpdateStatusAsync(long accountId, long workItemId, WorkStatus status)
     {
         if (!Enum.IsDefined(status))

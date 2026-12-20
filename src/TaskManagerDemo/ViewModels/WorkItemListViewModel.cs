@@ -9,12 +9,14 @@ using System.Windows.Input;
 using TaskManagerDemo.Commands;
 using TaskManagerDemo.Data;
 using TaskManagerDemo.Models;
+using TaskManagerDemo.Services;
 
 namespace TaskManagerDemo.ViewModels;
 
 public sealed class WorkItemListViewModel : INotifyPropertyChanged
 {
-    private readonly long _accountId;
+    private readonly Account _account;
+    private readonly WorkItemService _service;
     private readonly IWorkItemRepository _repository;
     private readonly bool _showAssigneeInList;
 
@@ -97,17 +99,29 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
         SelectedItem is { } item &&
         SelectedStatus is { } option &&
         option.Status != item.Item.Status;
+    
+    public bool CanCreateWorkItem => WorkItemService.CanCreate(_account);
 
-    public WorkItemListViewModel(Account account, IWorkItemRepository repository)
+    public WorkItemListViewModel(
+        Account account, 
+        IWorkItemRepository repository, 
+        WorkItemService workItemService)
     {
-        _accountId = account.Id;
-        _showAssigneeInList = account.Role is AccountRole.Manager or AccountRole.Admin;
+        _account = account;
         _repository = repository;
+        _service = workItemService;
+        _showAssigneeInList = account.Role is AccountRole.Manager or AccountRole.Admin;
         LoadCommand = new AsyncRelayCommand(LoadAsync);
         SaveStatusCommand = new AsyncRelayCommand(SaveStatusAsync);
     }
 
-    private async Task LoadAsync()
+    private Task LoadAsync() =>
+        LoadAsync(SelectedItem?.Item.Id, "Не удалось загрузить задачи. Попробуйте обновить список.");
+
+    public Task OnWorkItemCreatedAsync(long workItemId) =>
+        LoadAsync(workItemId, "Задача создана. Не удалось обновить список.");
+
+    private async Task LoadAsync(long? selectedId, string errorMessage)
     {
         if (IsBusy)
             return;
@@ -117,13 +131,45 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
         try
         {
-            await ReloadItemsAsync(SelectedItem?.Item.Id);
+            await ReloadItemsAsync(selectedId);
             Message = Items.Count == 0 ? "У вас пока нет доступных задач." : string.Empty;
         }
         catch (Exception exception)
         {
             Trace.WriteLine(exception);
-            Message = "Не удалось загрузить задачи. Попробуйте обновить список.";
+            Message = errorMessage;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<WorkItemEditorViewModel?> PrepareCreateAsync()
+    {
+        if (IsBusy || !CanCreateWorkItem)
+            return null;
+
+        IsBusy = true;
+        Message = "Загрузка исполнителей…";
+
+        try
+        {
+            var assignees = await _service.GetAssigneesAsync(_account);
+            if (assignees.Count == 0)
+            {
+                Message = "Для создания задачи нужен исполнитель с ролью User.";
+                return null;
+            }
+
+            Message = string.Empty;
+            return new WorkItemEditorViewModel(_account, _service, assignees);
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine(exception);
+            Message = "Не удалось загрузить исполнителей. Попробуйте ещё раз.";
+            return null;
         }
         finally
         {
@@ -142,7 +188,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
         try
         {
-            saved = await _repository.UpdateStatusAsync(_accountId, row.Item.Id, option.Status);
+            saved = await _repository.UpdateStatusAsync(_account.Id, row.Item.Id, option.Status);
             if (!saved)
             {
                 Message = "Задача больше недоступна для изменения. Обновите список.";
@@ -167,7 +213,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
     private async Task ReloadItemsAsync(long? selectedId)
     {
-        var items = await _repository.GetVisibleToAsync(_accountId);
+        var items = await _repository.GetVisibleToAsync(_account.Id);
 
         SelectedItem = null;
         Items.Clear();

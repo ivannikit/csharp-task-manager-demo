@@ -5,6 +5,11 @@
              x:DataType="vm:WorkItemListViewModel">
     <DockPanel Margin="8">
         <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <Button Content="Создать задачу"
+                    IsVisible="{Binding CanCreateWorkItem}"
+                    IsEnabled="{Binding !IsBusy}"
+                    Click="OnCreateWorkItemClick" />
+
             <Button Content="Обновить список"
                     Command="{Binding LoadCommand}"
                     IsEnabled="{Binding !IsBusy}" />

@@ -25,11 +25,12 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public MainWindowViewModel(
         Account currentAccount,
         AccountService accountService,
-        IWorkItemRepository workItemRepository)
+        IWorkItemRepository workItemRepository,
+        WorkItemService workItemService)
     {
         CurrentAccount = currentAccount;
         AccountList = new AccountListViewModel(currentAccount, accountService);
-        WorkItemList = new WorkItemListViewModel(currentAccount, workItemRepository);
+        WorkItemList = new WorkItemListViewModel(currentAccount, workItemRepository, workItemService);
         LogoutCommand = new RelayCommand(RequestLogout);
     }
 
