@@ -14,6 +14,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 {
     private readonly long _accountId;
     private readonly IWorkItemRepository _repository;
+    private readonly bool _showAssigneeInList;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -32,10 +33,27 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Message)));
         }
     } = string.Empty;
-
-    public WorkItemListViewModel(long accountId, IWorkItemRepository repository)
+    
+    public WorkItemListRow? SelectedItem
     {
-        _accountId = accountId;
+        get;
+        set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedItem)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasSelection)));
+        }
+    }
+
+    public bool HasSelection => SelectedItem is not null;
+
+    public WorkItemListViewModel(Account account, IWorkItemRepository repository)
+    {
+        _accountId = account.Id;
+        _showAssigneeInList = account.Role is AccountRole.Manager or AccountRole.Admin;
         _repository = repository;
         LoadCommand = new AsyncRelayCommand(LoadAsync);
     }
@@ -43,13 +61,16 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
     private async Task LoadAsync()
     {
         Message = "Загрузка задач…";
+        SelectedItem = null;
         Items.Clear();
         try
         {
             var items = await _repository.GetVisibleToAsync(_accountId);
-
             foreach (var item in items)
-                Items.Add(new WorkItemListRow(item));
+            {
+                var row = WorkItemListRow.FromDetails(item, _showAssigneeInList);
+                Items.Add(row);
+            }
 
             Message = Items.Count == 0 ? "У вас пока нет доступных задач." : string.Empty;
         }
@@ -64,11 +85,27 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 public sealed record WorkItemListRow
 {
     public WorkItem Item { get; }
+    public string AuthorLogin { get; }
+    public string AssigneeLogin { get; }
     
-    public WorkItemListRow(WorkItem item)
+    public bool ShowAssigneeInList { get; }
+
+    public static WorkItemListRow FromDetails(WorkItemDetails details, bool showAssigneeInList) =>
+        new(details.Item, details.AuthorLogin, details.AssigneeLogin, showAssigneeInList);
+
+    public WorkItemListRow(
+        WorkItem item, 
+        string authorLogin, 
+        string assigneeLogin, 
+        bool showAssigneeInList)
     {
         Item = item;
+        AuthorLogin = authorLogin;
+        AssigneeLogin = assigneeLogin;
+        ShowAssigneeInList = showAssigneeInList;
     }
+    
+    public DateTime LocalCreatedTime => Item.CreatedTime.ToLocalTime();
     
     public string StatusText => Item.Status switch
     {

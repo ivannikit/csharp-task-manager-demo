@@ -29,7 +29,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     {
         CurrentAccount = currentAccount;
         AccountList = new AccountListViewModel(currentAccount, accountService);
-        WorkItemList = new WorkItemListViewModel(currentAccount.Id, workItemRepository);
+        WorkItemList = new WorkItemListViewModel(currentAccount, workItemRepository);
         LogoutCommand = new RelayCommand(RequestLogout);
     }
 

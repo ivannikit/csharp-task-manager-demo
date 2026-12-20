@@ -14,9 +14,9 @@ public sealed class WorkItemRepository : IWorkItemRepository
         _connectionFactory = connectionFactory;
     }
 
-    public Task<IReadOnlyList<WorkItem>> GetVisibleToAsync(long accountId)
+    public Task<IReadOnlyList<WorkItemDetails>> GetVisibleToAsync(long accountId)
     {
-        return Task.Run<IReadOnlyList<WorkItem>>(async () =>
+        return Task.Run<IReadOnlyList<WorkItemDetails>>(async () =>
         {
             await using var connection = _connectionFactory.CreateConnection();
             await connection.OpenAsync();
@@ -24,9 +24,12 @@ public sealed class WorkItemRepository : IWorkItemRepository
             await using var command = connection.CreateCommand();
             command.CommandText = """
                 SELECT item.Id, item.Title, item.Description, item.CreatedTime,
-                       item.Status, item.AuthorId, item.AssigneeId
+                       item.Status, item.AuthorId, item.AssigneeId,
+                       author.Login, assignee.Login
                 FROM WorkItems AS item
                 JOIN Accounts AS viewer ON viewer.Id = $accountId
+                JOIN Accounts AS author ON author.Id = item.AuthorId
+                JOIN Accounts AS assignee ON assignee.Id = item.AssigneeId
                 WHERE CASE viewer.Role
                     WHEN $userRole THEN item.AssigneeId = viewer.Id
                     WHEN $managerRole THEN (item.AuthorId = viewer.Id OR item.AssigneeId = viewer.Id)
@@ -41,7 +44,7 @@ public sealed class WorkItemRepository : IWorkItemRepository
             command.Parameters.AddWithValue("$managerRole", (int)AccountRole.Manager);
             command.Parameters.AddWithValue("$adminRole", (int)AccountRole.Admin);
 
-            var items = new List<WorkItem>();
+            var items = new List<WorkItemDetails>();
             await using var reader = await command.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
@@ -58,7 +61,11 @@ public sealed class WorkItemRepository : IWorkItemRepository
                 long assigneeId = reader.GetInt64(6);
                 
                 var item = new WorkItem(id, title, description, createdTime, status, authorId, assigneeId);
-                items.Add(item);
+                string authorLogin = reader.GetString(7);
+                string assigneeLogin = reader.GetString(8);
+                
+                var itemDetails = new WorkItemDetails(item, authorLogin, assigneeLogin);
+                items.Add(itemDetails);
             }
 
             return items;

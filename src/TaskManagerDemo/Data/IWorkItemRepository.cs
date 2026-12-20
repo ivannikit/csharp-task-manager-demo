@@ -6,5 +6,5 @@ namespace TaskManagerDemo.Data;
 
 public interface IWorkItemRepository
 {
-    Task<IReadOnlyList<WorkItem>> GetVisibleToAsync(long accountId);
+    Task<IReadOnlyList<WorkItemDetails>> GetVisibleToAsync(long accountId);
 }

@@ -31,18 +31,51 @@
                                    TextWrapping="Wrap" />
                     </StackPanel>
 
-                    <ListBox ItemsSource="{Binding WorkItemList.Items}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:WorkItemListRow">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <TextBlock Text="{Binding Item.Title}"
-                                               TextWrapping="Wrap" />
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding StatusText}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <ListBox Grid.Column="0" 
+                                 ItemsSource="{Binding WorkItemList.Items}"
+                                 SelectedItem="{Binding WorkItemList.SelectedItem, Mode=TwoWay}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WorkItemListRow">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Item.Title}"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding AssigneeLogin}"
+                                                       IsVisible="{Binding ShowAssigneeInList}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding StatusText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock Grid.Column="1"
+                                   Text="Выберите задачу"
+                                   IsVisible="{Binding !WorkItemList.HasSelection}" />
+
+                        <ScrollViewer Grid.Column="1"
+                                      IsVisible="{Binding WorkItemList.HasSelection}">
+                            <ContentControl Content="{Binding WorkItemList.SelectedItem}"
+                                            HorizontalContentAlignment="Stretch">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate x:DataType="vm:WorkItemListRow">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{Binding Item.Title}"
+                                                       FontSize="18"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Item.Description}"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding StatusText, StringFormat='Статус: {0}'}" />
+                                            <TextBlock Text="{Binding LocalCreatedTime, StringFormat='Создана: {0:dd.MM.yyyy HH:mm}'}" />
+                                            <TextBlock Text="{Binding AuthorLogin, StringFormat='Автор: {0}'}" />
+                                            <TextBlock Text="{Binding AssigneeLogin, StringFormat='Исполнитель: {0}'}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </ScrollViewer>
+                    </Grid>
                 </DockPanel>
             </TabItem>
 
