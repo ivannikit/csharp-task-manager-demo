@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TaskManagerDemo.ViewModels"
+             xmlns:models="using:TaskManagerDemo.Models"
+             x:Class="TaskManagerDemo.Views.AccountsView"
+             x:DataType="vm:MainWindowViewModel">
+    <DockPanel Margin="8">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <Button Content="Создать аккаунт"
+                    Click="OnCreateAccountClick"
+                    IsEnabled="{Binding !AccountList.IsBusy}" />
+
+            <Button Content="Редактировать"
+                    Click="OnEditAccountClick"
+                    IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
+
+            <Button Content="Удалить"
+                    Click="OnDeleteAccountClick"
+                    IsEnabled="{Binding AccountList.CanEditSelectedAccount}" />
+
+            <Button Content="Обновить список"
+                    Command="{Binding AccountList.LoadCommand}" />
+
+            <TextBox PlaceholderText="Поиск по логину"
+                     Text="{Binding AccountList.SearchText, Mode=TwoWay}" />
+
+            <ProgressBar IsIndeterminate="True"
+                         IsVisible="{Binding AccountList.IsBusy}" />
+
+            <TextBlock Text="{Binding AccountList.ErrorMessage}"
+                       Foreground="Red"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ListBox ItemsSource="{Binding AccountList.Accounts}"
+                 SelectedItem="{Binding AccountList.SelectedAccount, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:Account">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <TextBlock Text="{Binding Login}" />
+                        <TextBlock Text="{Binding Role}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TaskManagerDemo.ViewModels"
+             x:Class="TaskManagerDemo.Views.WorkItemsView"
+             x:DataType="vm:WorkItemListViewModel">
+    <DockPanel Margin="8">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <Button Content="Обновить список"
+                    Command="{Binding LoadCommand}" />
+
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WorkItemListRow">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Item.Title}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding AssigneeLogin}"
+                                           IsVisible="{Binding ShowAssigneeInList}" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="1" Text="{Binding StatusText}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <TextBlock Grid.Column="1"
+                       Text="Выберите задачу"
+                       IsVisible="{Binding !HasSelection}" />
+
+            <ScrollViewer Grid.Column="1" IsVisible="{Binding HasSelection}">
+                <ContentControl Content="{Binding SelectedItem}"
+                                HorizontalContentAlignment="Stretch">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate x:DataType="vm:WorkItemListRow">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{Binding Item.Title}"
+                                           FontSize="18"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Item.Description}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding StatusText, StringFormat='Статус: {0}'}" />
+                                <TextBlock Text="{Binding LocalCreatedTime, StringFormat='Создана: {0:dd.MM.yyyy HH:mm}'}" />
+                                <TextBlock Text="{Binding AuthorLogin, StringFormat='Автор: {0}'}" />
+                                <TextBlock Text="{Binding AssigneeLogin, StringFormat='Исполнитель: {0}'}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>
