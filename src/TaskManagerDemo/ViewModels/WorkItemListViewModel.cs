@@ -7,7 +7,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TaskManagerDemo.Commands;
-using TaskManagerDemo.Data;
 using TaskManagerDemo.Models;
 using TaskManagerDemo.Services;
 
@@ -17,7 +16,6 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 {
     private readonly Account _account;
     private readonly WorkItemService _service;
-    private readonly IWorkItemRepository _repository;
     private readonly bool _showAssigneeInList;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -102,13 +100,9 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
     
     public bool CanCreateWorkItem => WorkItemService.CanCreate(_account);
 
-    public WorkItemListViewModel(
-        Account account, 
-        IWorkItemRepository repository, 
-        WorkItemService workItemService)
+    public WorkItemListViewModel(Account account, WorkItemService workItemService)
     {
         _account = account;
-        _repository = repository;
         _service = workItemService;
         _showAssigneeInList = account.Role is AccountRole.Manager or AccountRole.Admin;
         LoadCommand = new AsyncRelayCommand(LoadAsync);
@@ -188,7 +182,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
         try
         {
-            saved = await _repository.UpdateStatusAsync(_account.Id, row.Item.Id, option.Status);
+            saved = await _service.UpdateStatusAsync(_account, row.Item.Id, option.Status);
             if (!saved)
             {
                 Message = "Задача больше недоступна для изменения. Обновите список.";
@@ -213,7 +207,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
     private async Task ReloadItemsAsync(long? selectedId)
     {
-        var items = await _repository.GetVisibleToAsync(_account.Id);
+        var items = await _service.GetVisibleToAsync(_account);
 
         SelectedItem = null;
         Items.Clear();

@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Threading.Tasks;
 using TaskManagerDemo.Commands;
 using TaskManagerDemo.Models;
-using TaskManagerDemo.Data;
 using TaskManagerDemo.Services;
 
 namespace TaskManagerDemo.ViewModels;
@@ -25,12 +24,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public MainWindowViewModel(
         Account currentAccount,
         AccountService accountService,
-        IWorkItemRepository workItemRepository,
         WorkItemService workItemService)
     {
         CurrentAccount = currentAccount;
         AccountList = new AccountListViewModel(currentAccount, accountService);
-        WorkItemList = new WorkItemListViewModel(currentAccount, workItemRepository, workItemService);
+        WorkItemList = new WorkItemListViewModel(currentAccount, workItemService);
         LogoutCommand = new RelayCommand(RequestLogout);
     }
 

@@ -24,15 +24,6 @@ public sealed class WorkItemService
     public static bool CanCreate(Account account) =>
         account.Role is AccountRole.Manager or AccountRole.Admin;
 
-    public async Task<IReadOnlyList<Account>> GetAssigneesAsync(Account account)
-    {
-        if (!CanCreate(account))
-            throw new AccessDeniedException();
-
-        var accounts = await _accountRepository.GetAllAsync();
-        return accounts.Where(candidate => candidate.Role == AccountRole.User).ToArray();
-    }
-
     public Task<long?> CreateAsync(Account account, string title, string? description, long assigneeId)
     {
         if (!CanCreate(account))
@@ -43,4 +34,19 @@ public sealed class WorkItemService
 
         return _workItemRepository.CreateAsync(account.Id, title.Trim(), description ?? string.Empty, assigneeId);
     }
+
+    public async Task<IReadOnlyList<Account>> GetAssigneesAsync(Account account)
+    {
+        if (!CanCreate(account))
+            throw new AccessDeniedException();
+
+        var accounts = await _accountRepository.GetAllAsync();
+        return accounts.Where(candidate => candidate.Role == AccountRole.User).ToArray();
+    }
+    
+    public Task<IReadOnlyList<WorkItemDetails>> GetVisibleToAsync(Account account) =>
+        _workItemRepository.GetVisibleToAsync(account.Id);
+
+    public Task<bool> UpdateStatusAsync(Account account, long workItemId, WorkStatus status) =>
+        _workItemRepository.UpdateStatusAsync(account.Id, workItemId, status);
 }
