@@ -28,6 +28,8 @@ public static class AccountRolePolicy
             AccountRole.Admin => true,
             _ => false
         };
+    
+    public static bool CanSearchWorkItems(this AccountRole role) => role.IsAdmin();
 
     public static bool RequiresAnotherAdmin(
         this AccountRole currentRole,

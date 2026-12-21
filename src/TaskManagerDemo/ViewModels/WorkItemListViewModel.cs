@@ -17,6 +17,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
     private readonly Account _account;
     private readonly WorkItemService _service;
     private readonly bool _showAssigneeInList;
+    private IReadOnlyList<WorkItemListRow>? _loadedItems;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -39,6 +40,48 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
             NotifyChanged(nameof(Message));
         }
     } = string.Empty;
+
+    public bool CanSearchWorkItems => _account.Role.CanSearchWorkItems();
+
+    public string? SearchText
+    {
+        get;
+        set
+        {
+            if (!CanSearchWorkItems)
+                return;
+
+            if (field == value)
+                return;
+
+            field = value;
+            NotifyChanged(nameof(SearchText));
+
+            var selectedItem = SelectedItem;
+            var selectedStatus = SelectedStatus;
+
+            ApplySearch(selectedItem?.Item.Id);
+
+            if (SelectedItem is not null && ReferenceEquals(SelectedItem, selectedItem))
+                SelectedStatus = selectedStatus;
+        }
+    }
+
+    public string SelectionHint
+    {
+        get
+        {
+            if (Items.Count > 0)
+                return "Выберите задачу";
+
+            if (_loadedItems is null)
+                return string.Empty;
+
+            return _loadedItems.Count == 0
+                ? "У вас пока нет доступных задач."
+                : "По этому запросу задачи не найдены.";
+        }
+    }
 
     public WorkItemListRow? SelectedItem
     {
@@ -126,7 +169,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
         try
         {
             await ReloadItemsAsync(selectedId);
-            Message = Items.Count == 0 ? "У вас пока нет доступных задач." : string.Empty;
+            Message = string.Empty;
         }
         catch (Exception exception)
         {
@@ -202,7 +245,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
             }
 
             await ReloadItemsAsync(null);
-            Message = Items.Count == 0 ? "У вас пока нет доступных задач." : string.Empty;
+            Message = string.Empty;
         }
         catch (Exception exception)
         {
@@ -254,14 +297,32 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
     private async Task ReloadItemsAsync(long? selectedId)
     {
         var items = await _service.GetVisibleToAsync(_account);
+        
+        _loadedItems = items
+            .Select(item => WorkItemListRow.FromDetails(item, _showAssigneeInList))
+            .ToArray();
+
+        ApplySearch(selectedId);
+    }
+
+    private void ApplySearch(long? selectedId)
+    {
+        if (_loadedItems is null)
+            return;
+
+        var query = SearchText?.Trim() ?? string.Empty;
 
         SelectedItem = null;
         Items.Clear();
 
-        foreach (var item in items)
-            Items.Add(WorkItemListRow.FromDetails(item, _showAssigneeInList));
+        foreach (var row in _loadedItems)
+        {
+            if (row.Item.Title.Contains(query, StringComparison.OrdinalIgnoreCase))
+                Items.Add(row);
+        }
 
         SelectedItem = Items.FirstOrDefault(row => row.Item.Id == selectedId);
+        NotifyChanged(nameof(SelectionHint));
     }
 
     private void NotifyChanged(string propertyName) =>
