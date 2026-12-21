@@ -22,12 +22,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
     public ObservableCollection<WorkItemListRow> Items { get; } = new();
     
-    public IReadOnlyList<WorkStatusOption> StatusOptions { get; } =
-    [
-        new(WorkStatus.New),
-        new(WorkStatus.InProgress),
-        new(WorkStatus.Completed)
-    ];
+    public IReadOnlyList<WorkStatusOption> StatusOptions => WorkStatusOption.All;
 
     public ICommand LoadCommand { get; }
     public ICommand SaveStatusCommand { get; }
@@ -58,6 +53,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
             
             NotifyChanged(nameof(SelectedItem));
             NotifyChanged(nameof(HasSelection));
+            NotifyChanged(nameof(CanEditSelectedWorkItem));
             NotifyChanged(nameof(CanSaveStatus));
         }
     }
@@ -99,6 +95,10 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
         option.Status != item.Item.Status;
     
     public bool CanCreateWorkItem => _account.Role.CanCreateWorkItem();
+    
+    public bool CanEditSelectedWorkItem =>
+        SelectedItem is { } row &&
+        _account.Role.CanEditWorkItem(row.Item.AuthorId == _account.Id);
 
     public WorkItemListViewModel(Account account, WorkItemService workItemService)
     {
@@ -112,8 +112,8 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
     private Task LoadAsync() =>
         LoadAsync(SelectedItem?.Item.Id, "Не удалось загрузить задачи. Попробуйте обновить список.");
 
-    public Task OnWorkItemCreatedAsync(long workItemId) =>
-        LoadAsync(workItemId, "Задача создана. Не удалось обновить список.");
+    public Task OnWorkItemSavedAsync(long workItemId) =>
+        LoadAsync(workItemId, "Задача сохранена. Не удалось обновить список.");
 
     private async Task LoadAsync(long? selectedId, string errorMessage)
     {
@@ -139,30 +139,33 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
         }
     }
 
-    public async Task<WorkItemEditorViewModel?> PrepareCreateAsync()
+    public async Task<WorkItemEditorViewModel?> PrepareEditorAsync(bool isEditing)
     {
-        if (IsBusy || !CanCreateWorkItem)
+        if (IsBusy || (isEditing ? !CanEditSelectedWorkItem : !CanCreateWorkItem))
             return null;
 
+        var itemToEdit = isEditing ? SelectedItem?.Item : null;
         IsBusy = true;
         Message = "Загрузка исполнителей…";
 
         try
         {
-            var assignees = await _service.GetAssigneesAsync(_account);
+            var assignees = await _service.GetAssigneesAsync(_account, itemToEdit);
             if (assignees.Count == 0)
             {
-                Message = "Для создания задачи нужен исполнитель с ролью User.";
+                Message = isEditing
+                    ? "Текущий исполнитель недоступен. Обновите список задач."
+                    : "Для создания задачи нужен исполнитель с ролью User.";
                 return null;
             }
 
             Message = string.Empty;
-            return new WorkItemEditorViewModel(_account, _service, assignees);
+            return new WorkItemEditorViewModel(_account, _service, assignees, itemToEdit);
         }
         catch (Exception exception)
         {
             Trace.WriteLine(exception);
-            Message = "Не удалось загрузить исполнителей. Попробуйте ещё раз.";
+            Message = "Не удалось открыть редактор задачи. Попробуйте ещё раз.";
             return null;
         }
         finally

@@ -1,10 +1,19 @@
 using System;
+using System.Collections.Generic;
 using TaskManagerDemo.Models;
 
 namespace TaskManagerDemo.ViewModels;
 
 public readonly record struct WorkStatusOption(WorkStatus Status)
 {
+    public static IReadOnlyList<WorkStatusOption> All { get; } =
+        Array.AsReadOnly<WorkStatusOption>(
+        [
+            new(WorkStatus.New),
+            new(WorkStatus.InProgress),
+            new(WorkStatus.Completed)
+        ]);
+    
     public string Text => GetText(Status);
 
     public static WorkStatusOption? FromStatus(WorkStatus? status)

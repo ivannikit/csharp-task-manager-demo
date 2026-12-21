@@ -4,7 +4,7 @@
         xmlns:models="using:TaskManagerDemo.Models"
         x:Class="TaskManagerDemo.Views.WorkItemEditorWindow"
         x:DataType="vm:WorkItemEditorViewModel"
-        Title="Новая задача"
+        Title="{Binding WindowTitle}"
         Width="420"
         Height="430"
         WindowStartupLocation="CenterOwner">
@@ -32,6 +32,20 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
+
+            <StackPanel Spacing="8" IsVisible="{Binding IsEditing}">
+                <TextBlock Text="Статус" />
+                <ComboBox ItemsSource="{Binding StatusOptions}"
+                          SelectedItem="{Binding SelectedStatus, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch"
+                          IsEnabled="{Binding !IsBusy}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WorkStatusOption">
+                            <TextBlock Text="{Binding Text}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
 
             <TextBlock Text="{Binding ErrorMessage}"
                        Foreground="Red"

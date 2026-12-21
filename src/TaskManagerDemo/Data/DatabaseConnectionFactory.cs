@@ -36,6 +36,11 @@ public sealed class DatabaseConnectionFactory
             static (role, isAuthor, isAssignee) =>
                 ((AccountRole)role).CanAccessWorkItem(isAuthor, isAssignee),
             isDeterministic: true);
+        
+        connection.CreateFunction<int, bool, bool>(
+            "can_edit_work_item",
+            static (role, isAuthor) => ((AccountRole)role).CanEditWorkItem(isAuthor),
+            isDeterministic: true);
 
         return connection;
     }

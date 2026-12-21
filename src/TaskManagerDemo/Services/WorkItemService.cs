@@ -26,19 +26,67 @@ public sealed class WorkItemService
         if (!account.Role.CanCreateWorkItem())
             throw new AccessDeniedException();
 
+        title = TrimTitle(title);
+        return _workItemRepository.CreateAsync(
+            account.Id, title, description ?? string.Empty, assigneeId);
+    }
+
+    public Task<bool> UpdateAsync(
+        Account account,
+        WorkItem originalItem,
+        string title,
+        string? description,
+        WorkStatus status,
+        long assigneeId)
+    {
+        if (!account.Role.CanEditWorkItem(originalItem.AuthorId == account.Id))
+            throw new AccessDeniedException();
+
+        if (!Enum.IsDefined(status))
+            throw new ArgumentOutOfRangeException(nameof(status));
+
+        long? newAssigneeId = assigneeId == originalItem.AssigneeId ? null : assigneeId;
+        title = TrimTitle(title);
+        return _workItemRepository.UpdateAsync(
+            account.Id,
+            originalItem.Id,
+            title,
+            description ?? string.Empty,
+            status,
+            newAssigneeId);
+    }
+
+    public async Task<IReadOnlyList<Account>> GetAssigneesAsync(
+        Account account,
+        WorkItem? itemToEdit = null)
+    {
+        var canOpenEditor = itemToEdit is null
+            ? account.Role.CanCreateWorkItem()
+            : account.Role.CanEditWorkItem(itemToEdit.AuthorId == account.Id);
+
+        if (!canOpenEditor)
+            throw new AccessDeniedException();
+
+        IReadOnlyList<Account> accounts = await _accountRepository.GetAllAsync();
+
+        long? currentAssigneeId = itemToEdit?.AssigneeId;
+        return accounts
+            .Where(candidate =>
+            {
+                if(candidate.Id == currentAssigneeId)
+                    return true;
+                
+                return candidate.Role.CanBeWorkItemAssignee();
+            })
+            .ToArray();
+    }
+
+    private static string TrimTitle(string title)
+    {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Введите название задачи.", nameof(title));
 
-        return _workItemRepository.CreateAsync(account.Id, title.Trim(), description ?? string.Empty, assigneeId);
-    }
-
-    public async Task<IReadOnlyList<Account>> GetAssigneesAsync(Account account)
-    {
-        if (!account.Role.CanCreateWorkItem())
-            throw new AccessDeniedException();
-
-        var accounts = await _accountRepository.GetAllAsync();
-        return accounts.Where(candidate => candidate.Role.CanBeWorkItemAssignee()).ToArray();
+        return title.Trim();
     }
     
     public Task<IReadOnlyList<WorkItemDetails>> GetVisibleToAsync(Account account) =>

@@ -138,4 +138,53 @@ public sealed class WorkItemRepository : IWorkItemRepository
             return updatedRows == 1;
         });
     }
+    
+    public Task<bool> UpdateAsync(
+        long accountId,
+        long workItemId,
+        string title,
+        string description,
+        WorkStatus status,
+        long? newAssigneeId)
+    {
+        return Task.Run(async () =>
+        {
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE WorkItems
+                SET Title = $title,
+                  Description = $description,
+                  Status = $status,
+                  AssigneeId = COALESCE($newAssigneeId, AssigneeId)
+                WHERE Id = $workItemId
+                AND EXISTS (
+                    SELECT 1
+                    FROM Accounts AS actor
+                    WHERE actor.Id = $accountId
+                      AND can_edit_work_item(actor.Role, WorkItems.AuthorId = actor.Id)
+                )
+                AND (
+                    $newAssigneeId IS NULL
+                    OR EXISTS (
+                        SELECT 1
+                        FROM Accounts AS assignee
+                        WHERE assignee.Id = $newAssigneeId
+                          AND can_be_work_item_assignee(assignee.Role)
+                    )
+                );
+                """;
+
+            command.Parameters.AddWithValue("$accountId", accountId);
+            command.Parameters.AddWithValue("$workItemId", workItemId);
+            command.Parameters.AddWithValue("$title", title);
+            command.Parameters.AddWithValue("$description", description);
+            command.Parameters.AddWithValue("$status", (int)status);
+            command.Parameters.AddWithValue("$newAssigneeId", (object?)newAssigneeId ?? DBNull.Value);
+
+            return await command.ExecuteNonQueryAsync() == 1;
+        });
+    }
 }

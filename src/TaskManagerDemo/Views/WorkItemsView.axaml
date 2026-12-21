@@ -61,6 +61,11 @@
                             </DataTemplate>
                         </ContentControl.ContentTemplate>
                     </ContentControl>
+                    
+                    <Button Content="Редактировать задачу"
+                            IsVisible="{Binding CanEditSelectedWorkItem}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Click="OnEditWorkItemClick" />
 
                     <ComboBox ItemsSource="{Binding StatusOptions}"
                               SelectedItem="{Binding SelectedStatus, Mode=TwoWay}"

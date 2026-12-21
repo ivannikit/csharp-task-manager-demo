@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using TaskManagerDemo.ViewModels;
@@ -11,15 +12,21 @@ public sealed partial class WorkItemsView : UserControl
         InitializeComponent();
     }
 
-    private async void OnCreateWorkItemClick(object? sender, RoutedEventArgs e)
+    private async void OnCreateWorkItemClick(object? sender, RoutedEventArgs e) =>
+        await ShowWorkItemEditorAsync(isEditing: false);
+
+    private async void OnEditWorkItemClick(object? sender, RoutedEventArgs e) =>
+        await ShowWorkItemEditorAsync(isEditing: true);
+
+    private async Task ShowWorkItemEditorAsync(bool isEditing)
     {
         if (DataContext is not WorkItemListViewModel viewModel)
             return;
         
-        if(TopLevel.GetTopLevel(this) is not Window owner)
+        if (TopLevel.GetTopLevel(this) is not Window owner)
             return;
 
-        var editor = await viewModel.PrepareCreateAsync();
+        var editor = await viewModel.PrepareEditorAsync(isEditing);
         if (editor is null)
             return;
 
@@ -27,6 +34,6 @@ public sealed partial class WorkItemsView : UserControl
         var workItemId = await window.ShowDialog<long?>(owner);
 
         if (workItemId is long id)
-            await viewModel.OnWorkItemCreatedAsync(id);
+            await viewModel.OnWorkItemSavedAsync(id);
     }
 }
