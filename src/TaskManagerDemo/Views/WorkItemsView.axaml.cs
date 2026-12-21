@@ -36,4 +36,31 @@ public sealed partial class WorkItemsView : UserControl
         if (workItemId is long id)
             await viewModel.OnWorkItemSavedAsync(id);
     }
+
+    private async void OnDeleteWorkItemClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not WorkItemListViewModel viewModel)
+            return;
+
+        if (viewModel.IsBusy)
+            return;
+
+        if (!viewModel.CanManageSelectedWorkItem)
+            return;
+
+        if (viewModel.SelectedItem is not { } row)
+            return;
+
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+            return;
+
+        var item = row.Item;
+        var dialog = new ConfirmationWindow(
+            title: "Удаление задачи",
+            message: $"Удалить задачу «{item.Title}»?",
+            confirmButtonText: "Удалить");
+
+        if (await dialog.ShowDialog<bool?>(owner) == true)
+            await viewModel.DeleteAsync(item.Id);
+    }
 }

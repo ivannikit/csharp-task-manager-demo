@@ -17,7 +17,7 @@ public static class AccountRolePolicy
     public static bool IsWorkItemAssigneeVisibleInList(this AccountRole role) =>
         role is AccountRole.Manager or AccountRole.Admin;
 
-    public static bool CanEditWorkItem(this AccountRole role, bool isAuthor) =>
+    public static bool CanManageWorkItem(this AccountRole role, bool isAuthor) =>
         role.IsAdmin() || (role == AccountRole.Manager && isAuthor);
     
     public static bool CanAccessWorkItem(this AccountRole role, bool isAuthor, bool isAssignee) =>

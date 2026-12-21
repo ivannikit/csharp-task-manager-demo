@@ -39,7 +39,7 @@ public sealed class WorkItemService
         WorkStatus status,
         long assigneeId)
     {
-        if (!account.Role.CanEditWorkItem(originalItem.AuthorId == account.Id))
+        if (!account.Role.CanManageWorkItem(originalItem.AuthorId == account.Id))
             throw new AccessDeniedException();
 
         if (!Enum.IsDefined(status))
@@ -56,13 +56,21 @@ public sealed class WorkItemService
             newAssigneeId);
     }
 
+    public Task<bool> DeleteAsync(Account account, WorkItem item)
+    {
+        if (!account.Role.CanManageWorkItem(item.AuthorId == account.Id))
+            throw new AccessDeniedException();
+
+        return _workItemRepository.DeleteAsync(account.Id, item.Id);
+    }
+
     public async Task<IReadOnlyList<Account>> GetAssigneesAsync(
         Account account,
         WorkItem? itemToEdit = null)
     {
         var canOpenEditor = itemToEdit is null
             ? account.Role.CanCreateWorkItem()
-            : account.Role.CanEditWorkItem(itemToEdit.AuthorId == account.Id);
+            : account.Role.CanManageWorkItem(itemToEdit.AuthorId == account.Id);
 
         if (!canOpenEditor)
             throw new AccessDeniedException();

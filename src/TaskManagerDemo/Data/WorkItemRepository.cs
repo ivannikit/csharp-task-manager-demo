@@ -164,7 +164,7 @@ public sealed class WorkItemRepository : IWorkItemRepository
                     SELECT 1
                     FROM Accounts AS actor
                     WHERE actor.Id = $accountId
-                      AND can_edit_work_item(actor.Role, WorkItems.AuthorId = actor.Id)
+                      AND can_manage_work_item(actor.Role, WorkItems.AuthorId = actor.Id)
                 )
                 AND (
                     $newAssigneeId IS NULL
@@ -183,6 +183,32 @@ public sealed class WorkItemRepository : IWorkItemRepository
             command.Parameters.AddWithValue("$description", description);
             command.Parameters.AddWithValue("$status", (int)status);
             command.Parameters.AddWithValue("$newAssigneeId", (object?)newAssigneeId ?? DBNull.Value);
+
+            return await command.ExecuteNonQueryAsync() == 1;
+        });
+    }
+
+    public Task<bool> DeleteAsync(long accountId, long workItemId)
+    {
+        return Task.Run(async () =>
+        {
+            await using var connection = _connectionFactory.CreateConnection();
+            await connection.OpenAsync();
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                DELETE FROM WorkItems
+                WHERE Id = $workItemId
+                  AND EXISTS (
+                      SELECT 1
+                      FROM Accounts AS actor
+                      WHERE actor.Id = $accountId
+                        AND can_manage_work_item(actor.Role, WorkItems.AuthorId = actor.Id)
+                  );
+                """;
+
+            command.Parameters.AddWithValue("$accountId", accountId);
+            command.Parameters.AddWithValue("$workItemId", workItemId);
 
             return await command.ExecuteNonQueryAsync() == 1;
         });

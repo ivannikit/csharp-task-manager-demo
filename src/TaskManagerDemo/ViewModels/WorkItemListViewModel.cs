@@ -53,7 +53,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
             
             NotifyChanged(nameof(SelectedItem));
             NotifyChanged(nameof(HasSelection));
-            NotifyChanged(nameof(CanEditSelectedWorkItem));
+            NotifyChanged(nameof(CanManageSelectedWorkItem));
             NotifyChanged(nameof(CanSaveStatus));
         }
     }
@@ -96,9 +96,9 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
     
     public bool CanCreateWorkItem => _account.Role.CanCreateWorkItem();
     
-    public bool CanEditSelectedWorkItem =>
+    public bool CanManageSelectedWorkItem =>
         SelectedItem is { } row &&
-        _account.Role.CanEditWorkItem(row.Item.AuthorId == _account.Id);
+        _account.Role.CanManageWorkItem(row.Item.AuthorId == _account.Id);
 
     public WorkItemListViewModel(Account account, WorkItemService workItemService)
     {
@@ -141,7 +141,7 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
     public async Task<WorkItemEditorViewModel?> PrepareEditorAsync(bool isEditing)
     {
-        if (IsBusy || (isEditing ? !CanEditSelectedWorkItem : !CanCreateWorkItem))
+        if (IsBusy || (isEditing ? !CanManageSelectedWorkItem : !CanCreateWorkItem))
             return null;
 
         var itemToEdit = isEditing ? SelectedItem?.Item : null;
@@ -174,6 +174,49 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
         }
     }
 
+    public async Task DeleteAsync(long workItemId)
+    {
+        if (IsBusy)
+            return;
+
+        if (!CanManageSelectedWorkItem)
+            return;
+
+        if (SelectedItem is not { } row)
+            return;
+
+        if (row.Item.Id != workItemId)
+            return;
+
+        IsBusy = true;
+        Message = "Удаление задачи…";
+        
+        var deleted = false;
+        try
+        {
+            deleted = await _service.DeleteAsync(_account, row.Item);
+            if (!deleted)
+            {
+                Message = "Задача больше недоступна для удаления. Обновите список.";
+                return;
+            }
+
+            await ReloadItemsAsync(null);
+            Message = Items.Count == 0 ? "У вас пока нет доступных задач." : string.Empty;
+        }
+        catch (Exception exception)
+        {
+            Trace.WriteLine(exception);
+            Message = deleted
+                ? "Задача удалена. Не удалось обновить список. Попробуйте обновить его вручную."
+                : "Не удалось удалить задачу. Попробуйте ещё раз.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     private async Task SaveStatusAsync()
     {
         if (!CanSaveStatus || SelectedItem is not { } row || SelectedStatus is not { } option)
@@ -181,8 +224,8 @@ public sealed class WorkItemListViewModel : INotifyPropertyChanged
 
         IsBusy = true;
         Message = "Сохранение статуса…";
+        
         var saved = false;
-
         try
         {
             saved = await _service.UpdateStatusAsync(_account, row.Item.Id, option.Status);

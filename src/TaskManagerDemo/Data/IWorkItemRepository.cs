@@ -19,4 +19,6 @@ public interface IWorkItemRepository
         string description,
         WorkStatus status,
         long? newAssigneeId);
+
+    Task<bool> DeleteAsync(long accountId, long workItemId);
 }

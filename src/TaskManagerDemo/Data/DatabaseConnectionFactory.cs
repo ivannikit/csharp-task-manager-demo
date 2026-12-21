@@ -38,8 +38,8 @@ public sealed class DatabaseConnectionFactory
             isDeterministic: true);
         
         connection.CreateFunction<int, bool, bool>(
-            "can_edit_work_item",
-            static (role, isAuthor) => ((AccountRole)role).CanEditWorkItem(isAuthor),
+            "can_manage_work_item",
+            static (role, isAuthor) => ((AccountRole)role).CanManageWorkItem(isAuthor),
             isDeterministic: true);
 
         return connection;
